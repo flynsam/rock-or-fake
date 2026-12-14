@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_spec.gd" id="1_xccd4"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="2_jj0bs"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="3_ur37v"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_xqtjb"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="5_ys2is"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="6_x6r13"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="7_kyfjn"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="8_mfkea"]
+[ext_resource type="Script" path="res://scripts/data/material_definition.gd" id="9_exsl2"]
+
+[sub_resource type="Resource" id="Resource_2eock"]
+script = ExtResource("1_xccd4")
+property = ExtResource("2_jj0bs")
+number_min = 2.5
+number_max = 3.5
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_2m3fo"]
+script = ExtResource("1_xccd4")
+property = ExtResource("3_ur37v")
+number_min = 1.15
+number_max = 1.4
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_e1aw6"]
+script = ExtResource("1_xccd4")
+property = ExtResource("4_xqtjb")
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_5jebv"]
+script = ExtResource("1_xccd4")
+property = ExtResource("5_ys2is")
+categories = PackedStringArray("WEAK", "STRONG", "NONE")
+weights = PackedFloat32Array(0.5, 0.3, 0.2)
+
+[sub_resource type="Resource" id="Resource_2f4ae"]
+script = ExtResource("1_xccd4")
+property = ExtResource("6_x6r13")
+categories = PackedStringArray("GLASSY", "CRYSTALLINE")
+weights = PackedFloat32Array(0.6, 0.4)
+
+[sub_resource type="Resource" id="Resource_bt4kw"]
+script = ExtResource("1_xccd4")
+property = ExtResource("7_kyfjn")
+categories = PackedStringArray("RESIN_GLAZE", "NONE")
+weights = PackedFloat32Array(0.5, 0.5)
+
+[sub_resource type="Resource" id="Resource_phb8i"]
+script = ExtResource("1_xccd4")
+property = ExtResource("8_mfkea")
+categories = PackedStringArray("POLYMER")
+weights = PackedFloat32Array(1)
+
+[resource]
+script = ExtResource("9_exsl2")
+id = &"resin"
+display_name = "Resin"
+identity = 1
+family = &"polymer"
+properties = Array[ExtResource("1_xccd4")]([SubResource("Resource_2eock"), SubResource("Resource_2m3fo"), SubResource("Resource_e1aw6"), SubResource("Resource_5jebv"), SubResource("Resource_2f4ae"), SubResource("Resource_bt4kw"), SubResource("Resource_phb8i")])
+fragility = 1.1
+reveal_flavor = "Two-part epoxy, lovingly poured into a silicone mould."
+tags = PackedStringArray()

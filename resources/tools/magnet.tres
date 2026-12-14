@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_aly75"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_nn7ph"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_r4f0i"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_sebdo"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="5_wxkbd"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="6_r4f0i"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="7_sebdo"]
+
+[sub_resource type="Resource" id="Resource_1qfpv"]
+script = ExtResource("1_aly75")
+
+[sub_resource type="Resource" id="Resource_24u0x"]
+script = ExtResource("3_r4f0i")
+clue_id = &"magnet_no"
+text = "The magnet ignores it completely."
+match_value = "false"
+
+[sub_resource type="Resource" id="Resource_ermw8"]
+script = ExtResource("3_r4f0i")
+clue_id = &"magnet_yes"
+text = "The magnet tugs at it."
+match_value = "true"
+
+[sub_resource type="Resource" id="Resource_llk8h"]
+script = ExtResource("2_nn7ph")
+property = ExtResource("4_sebdo")
+clue_bins = Array[ExtResource("3_r4f0i")]([SubResource("Resource_24u0x"), SubResource("Resource_ermw8")])
+
+[sub_resource type="Resource" id="Resource_r4f0i"]
+script = ExtResource("7_sebdo")
+amount = 0.08
+
+[sub_resource type="Resource" id="Resource_sebdo"]
+script = ExtResource("7_sebdo")
+kind = 1
+amount = 0.12
+
+[sub_resource type="Resource" id="Resource_wxkbd"]
+script = ExtResource("6_r4f0i")
+id = &"magnet_mastery"
+display_name = "Magnet Mastery"
+description = "Quicker swipes, and magnets that last."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("7_sebdo")]([SubResource("Resource_r4f0i"), SubResource("Resource_sebdo")])
+
+[resource]
+script = ExtResource("5_wxkbd")
+id = &"magnet"
+display_name = "Fridge Magnet (Strong)"
+generation = 2
+description = "Tests for magnetism. Great for iron-rich minerals, useless for most others."
+research_cost = 60
+copy_price = 25
+uses_per_copy = 30
+measurements = Array[ExtResource("2_nn7ph")]([SubResource("Resource_llk8h")])
+damage = SubResource("Resource_1qfpv")
+upgrades = Array[ExtResource("6_r4f0i")]([SubResource("Resource_wxkbd")])

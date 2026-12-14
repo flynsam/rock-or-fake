@@ -1,0 +1,158 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_iyvlj"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_m3vvv"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_ypign"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="4_vh8ol"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="5_xsv4f"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="6_7qjon"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="7_ypign"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="8_vh8ol"]
+
+[sub_resource type="Resource" id="Resource_ds8rp"]
+script = ExtResource("1_iyvlj")
+probability = 0.5
+real_severity = 0.35
+fake_severity = 0.35
+
+[sub_resource type="Resource" id="Resource_fogn5"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_heft_light"
+text = "Feels oddly light in the hand."
+max_value = 2.0
+
+[sub_resource type="Resource" id="Resource_qb51a"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_heft_normal"
+text = "Feels about as heavy as it looks."
+max_value = 3.5
+
+[sub_resource type="Resource" id="Resource_m5gmk"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_heft_heavy"
+text = "Surprisingly heavy for its size."
+max_value = 99.0
+
+[sub_resource type="Resource" id="Resource_xf6uy"]
+script = ExtResource("2_m3vvv")
+property = ExtResource("4_vh8ol")
+resolution = 0.5
+noise_sd = 0.4
+clue_bins = Array[ExtResource("3_ypign")]([SubResource("Resource_fogn5"), SubResource("Resource_qb51a"), SubResource("Resource_m5gmk")])
+
+[sub_resource type="Resource" id="Resource_5y1yf"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_break_planes"
+text = "It splits along flat, regular planes."
+match_value = "NATURAL_CRYSTAL"
+
+[sub_resource type="Resource" id="Resource_x8ncd"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_break_shell"
+text = "It chips into smooth, shell-shaped curves."
+match_value = "CONCHOIDAL"
+
+[sub_resource type="Resource" id="Resource_aicqb"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_break_bend"
+text = "It dents and bends instead of breaking cleanly."
+match_value = "POLYMER"
+
+[sub_resource type="Resource" id="Resource_xw5nb"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer_break_grit"
+text = "It crumbles into gritty grains."
+match_value = "STONE_GRAIN"
+
+[sub_resource type="Resource" id="Resource_cdkdt"]
+script = ExtResource("2_m3vvv")
+property = ExtResource("5_xsv4f")
+requires_damage = true
+clue_bins = Array[ExtResource("3_ypign")]([SubResource("Resource_5y1yf"), SubResource("Resource_x8ncd"), SubResource("Resource_aicqb"), SubResource("Resource_xw5nb")])
+
+[sub_resource type="Resource" id="Resource_ypign"]
+script = ExtResource("8_vh8ol")
+kind = 3
+amount = 0.1
+property = ExtResource("4_vh8ol")
+
+[sub_resource type="Resource" id="Resource_vh8ol"]
+script = ExtResource("8_vh8ol")
+kind = 5
+amount = 0.1
+
+[sub_resource type="Resource" id="Resource_xsv4f"]
+script = ExtResource("8_vh8ol")
+amount = 0.05
+
+[sub_resource type="Resource" id="Resource_7qjon"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer5_heft_feather"
+text = "Barely weighs anything."
+max_value = 1.75
+
+[sub_resource type="Resource" id="Resource_fwanw"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer5_heft_light"
+text = "A little light for its size."
+max_value = 2.25
+
+[sub_resource type="Resource" id="Resource_ck74m"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer5_heft_normal"
+text = "Feels about as heavy as it looks."
+max_value = 3.25
+
+[sub_resource type="Resource" id="Resource_ur7n3"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer5_heft_heavy"
+text = "Heavier than it looks."
+max_value = 4.5
+
+[sub_resource type="Resource" id="Resource_0d7nu"]
+script = ExtResource("3_ypign")
+clue_id = &"hammer5_heft_dense"
+text = "Surprisingly heavy for its size."
+
+[sub_resource type="Resource" id="Resource_dk5sm"]
+script = ExtResource("2_m3vvv")
+property = ExtResource("4_vh8ol")
+clue_bins = Array[ExtResource("3_ypign")]([SubResource("Resource_7qjon"), SubResource("Resource_fwanw"), SubResource("Resource_ck74m"), SubResource("Resource_ur7n3"), SubResource("Resource_0d7nu")])
+
+[sub_resource type="Resource" id="Resource_ebym5"]
+script = ExtResource("8_vh8ol")
+kind = 7
+scales_with_level = false
+from_level = 3
+property = ExtResource("4_vh8ol")
+measurement = SubResource("Resource_dk5sm")
+milestone_text = "Heft readout: 5 clues"
+
+[sub_resource type="Resource" id="Resource_fm6lt"]
+script = ExtResource("8_vh8ol")
+kind = 6
+amount = 0.35
+scales_with_level = false
+from_level = 5
+milestone_text = "Chip test: 35% chance to read the fracture without damage"
+
+[sub_resource type="Resource" id="Resource_4ih7n"]
+script = ExtResource("7_ypign")
+id = &"hammer_mastery"
+display_name = "Hammer Mastery"
+description = "A truer feel for weight and softer blows."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("8_vh8ol")]([SubResource("Resource_ypign"), SubResource("Resource_vh8ol"), SubResource("Resource_xsv4f"), SubResource("Resource_ebym5"), SubResource("Resource_fm6lt")])
+
+[resource]
+script = ExtResource("6_7qjon")
+id = &"hammer"
+display_name = "Geologist's Hammer (Allegedly)"
+description = "Weigh it in your hand, then hit it. Breaking it shows the inside. Breaking it also breaks it."
+copy_price = 25
+uses_per_copy = 12
+starts_owned = true
+measurements = Array[ExtResource("2_m3vvv")]([SubResource("Resource_xf6uy"), SubResource("Resource_cdkdt")])
+damage = SubResource("Resource_ds8rp")
+upgrades = Array[ExtResource("7_ypign")]([SubResource("Resource_4ih7n")])

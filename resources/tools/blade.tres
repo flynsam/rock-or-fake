@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_cf3ow"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_4ei3f"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_wt7sv"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="4_kbhw8"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="5_4xctq"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="6_kbhw8"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="7_4xctq"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="8_ly14s"]
+
+[sub_resource type="Resource" id="Resource_ly14s"]
+script = ExtResource("1_cf3ow")
+probability = 0.3
+real_severity = 0.15
+fake_severity = 0.15
+
+[sub_resource type="Resource" id="Resource_iymjx"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_coating_none"
+text = "The surface underneath looks the same as the outside."
+match_value = "NONE"
+
+[sub_resource type="Resource" id="Resource_oaxsr"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_coating_paint"
+text = "Flakes of coloured paint come away."
+match_value = "PAINT"
+
+[sub_resource type="Resource" id="Resource_o4l3s"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_coating_glaze"
+text = "A thin glossy skin peels back."
+match_value = "RESIN_GLAZE"
+
+[sub_resource type="Resource" id="Resource_3u3o6"]
+script = ExtResource("2_4ei3f")
+property = ExtResource("4_kbhw8")
+clue_bins = Array[ExtResource("3_wt7sv")]([SubResource("Resource_iymjx"), SubResource("Resource_oaxsr"), SubResource("Resource_o4l3s")])
+
+[sub_resource type="Resource" id="Resource_kbhw8"]
+script = ExtResource("7_4xctq")
+kind = 4
+amount = 0.08
+
+[sub_resource type="Resource" id="Resource_4xctq"]
+script = ExtResource("7_4xctq")
+kind = 5
+amount = 0.1
+
+[sub_resource type="Resource" id="Resource_ewnit"]
+script = ExtResource("7_4xctq")
+amount = 0.05
+
+[sub_resource type="Resource" id="Resource_tmgsy"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_under_crystal"
+text = "Under the scrape: sharp crystal faces."
+match_value = "CRYSTALLINE"
+
+[sub_resource type="Resource" id="Resource_yp8n3"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_under_glassy"
+text = "Under the scrape: smooth and glassy."
+match_value = "GLASSY"
+
+[sub_resource type="Resource" id="Resource_x3p6k"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_under_grainy"
+text = "Under the scrape: grainy and speckled."
+match_value = "GRANULAR"
+
+[sub_resource type="Resource" id="Resource_xccb3"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_under_metal"
+text = "Under the scrape: a metallic shine."
+match_value = "METALLIC"
+
+[sub_resource type="Resource" id="Resource_7bcsl"]
+script = ExtResource("3_wt7sv")
+clue_id = &"blade_under_molded"
+text = "Under the scrape: an even, featureless fill."
+match_value = "MOLDED"
+
+[sub_resource type="Resource" id="Resource_mtf5s"]
+script = ExtResource("2_4ei3f")
+property = ExtResource("8_ly14s")
+clue_bins = Array[ExtResource("3_wt7sv")]([SubResource("Resource_tmgsy"), SubResource("Resource_yp8n3"), SubResource("Resource_x3p6k"), SubResource("Resource_xccb3"), SubResource("Resource_7bcsl")])
+
+[sub_resource type="Resource" id="Resource_2rtm2"]
+script = ExtResource("7_4xctq")
+kind = 8
+scales_with_level = false
+from_level = 3
+measurement = SubResource("Resource_mtf5s")
+milestone_text = "New reading: texture under the scrape"
+
+[sub_resource type="Resource" id="Resource_0dai1"]
+script = ExtResource("6_kbhw8")
+id = &"blade_mastery"
+display_name = "Blade Mastery"
+description = "Thinner, gentler scrapes and a trained eye."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("7_4xctq")]([SubResource("Resource_kbhw8"), SubResource("Resource_4xctq"), SubResource("Resource_ewnit"), SubResource("Resource_2rtm2")])
+
+[resource]
+script = ExtResource("5_4xctq")
+id = &"blade"
+display_name = "Craft Blade"
+description = "Scrapes at the surface to find paint, glaze or coatings."
+copy_price = 18
+uses_per_copy = 8
+starts_owned = true
+measurements = Array[ExtResource("2_4ei3f")]([SubResource("Resource_3u3o6")])
+damage = SubResource("Resource_ly14s")
+upgrades = Array[ExtResource("6_kbhw8")]([SubResource("Resource_0dai1")])

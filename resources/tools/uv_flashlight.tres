@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_i618c"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_h71fp"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_epyld"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="4_6hbv6"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="5_sywsc"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="6_epyld"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="7_6hbv6"]
+
+[sub_resource type="Resource" id="Resource_lt0ef"]
+script = ExtResource("1_i618c")
+
+[sub_resource type="Resource" id="Resource_ka10x"]
+script = ExtResource("3_epyld")
+clue_id = &"uv_none"
+text = "It stays dark under UV light."
+match_value = "NONE"
+
+[sub_resource type="Resource" id="Resource_3re6d"]
+script = ExtResource("3_epyld")
+clue_id = &"uv_weak"
+text = "A faint glow under UV light."
+match_value = "WEAK"
+
+[sub_resource type="Resource" id="Resource_bao2t"]
+script = ExtResource("3_epyld")
+clue_id = &"uv_strong"
+text = "It glows brightly under UV light."
+match_value = "STRONG"
+
+[sub_resource type="Resource" id="Resource_3xyws"]
+script = ExtResource("2_h71fp")
+property = ExtResource("4_6hbv6")
+clue_bins = Array[ExtResource("3_epyld")]([SubResource("Resource_ka10x"), SubResource("Resource_3re6d"), SubResource("Resource_bao2t")])
+
+[sub_resource type="Resource" id="Resource_epyld"]
+script = ExtResource("7_6hbv6")
+amount = 0.08
+
+[sub_resource type="Resource" id="Resource_6hbv6"]
+script = ExtResource("7_6hbv6")
+kind = 2
+amount = 0.1
+
+[sub_resource type="Resource" id="Resource_sywsc"]
+script = ExtResource("7_6hbv6")
+kind = 1
+amount = 0.06
+
+[sub_resource type="Resource" id="Resource_p376o"]
+script = ExtResource("6_epyld")
+id = &"uv_flashlight_mastery"
+display_name = "UV Mastery"
+description = "Quicker checks and longer-lasting batteries."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("7_6hbv6")]([SubResource("Resource_epyld"), SubResource("Resource_6hbv6"), SubResource("Resource_sywsc")])
+
+[resource]
+script = ExtResource("5_sywsc")
+id = &"uv_flashlight"
+display_name = "UV Flashlight"
+generation = 2
+description = "Checks for fluorescence. Glowing is interesting. It is not proof of anything."
+research_cost = 40
+copy_price = 45
+uses_per_copy = 15
+measurements = Array[ExtResource("2_h71fp")]([SubResource("Resource_3xyws")])
+damage = SubResource("Resource_lt0ef")
+upgrades = Array[ExtResource("6_epyld")]([SubResource("Resource_p376o")])

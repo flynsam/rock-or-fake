@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AppearanceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/appearance_definition.gd" id="1_icpgs"]
+
+[resource]
+script = ExtResource("1_icpgs")
+id = &"black_glassy_chunk"
+public_name = "Black glassy chunk"
+public_description = "A dark, glossy chunk with sharp edges."
+visual_variants = PackedStringArray("black_chunk_a", "black_chunk_b")

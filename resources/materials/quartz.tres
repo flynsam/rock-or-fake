@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_spec.gd" id="1_g2lrg"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="2_2jr0t"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="3_kjvpu"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_ml1wk"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="5_qmdop"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="6_yejus"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="7_7y5vj"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="8_ehxlc"]
+[ext_resource type="Script" path="res://scripts/data/material_definition.gd" id="9_a4ndl"]
+
+[sub_resource type="Resource" id="Resource_qprs8"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("2_2jr0t")
+number_min = 7.0
+number_max = 7.0
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_mdwvw"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("3_kjvpu")
+number_min = 2.63
+number_max = 2.67
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_i8vty"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("4_ml1wk")
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_4vtec"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("5_qmdop")
+categories = PackedStringArray("NONE", "WEAK")
+weights = PackedFloat32Array(0.7, 0.3)
+
+[sub_resource type="Resource" id="Resource_uuqw3"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("6_yejus")
+categories = PackedStringArray("CRYSTALLINE", "GLASSY")
+weights = PackedFloat32Array(0.85, 0.15)
+
+[sub_resource type="Resource" id="Resource_jlocg"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("7_7y5vj")
+categories = PackedStringArray("NONE")
+weights = PackedFloat32Array(1)
+
+[sub_resource type="Resource" id="Resource_j07ci"]
+script = ExtResource("1_g2lrg")
+property = ExtResource("8_ehxlc")
+categories = PackedStringArray("NATURAL_CRYSTAL")
+weights = PackedFloat32Array(1)
+
+[resource]
+script = ExtResource("9_a4ndl")
+id = &"quartz"
+display_name = "Quartz"
+family = &"silicate"
+properties = Array[ExtResource("1_g2lrg")]([SubResource("Resource_qprs8"), SubResource("Resource_mdwvw"), SubResource("Resource_i8vty"), SubResource("Resource_4vtec"), SubResource("Resource_uuqw3"), SubResource("Resource_jlocg"), SubResource("Resource_j07ci")])
+fragility = 0.8
+reveal_flavor = "Silicon dioxide. Very old. Very real. Very unimpressed by your screwdriver."
+tags = PackedStringArray()

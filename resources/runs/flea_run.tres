@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RunDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/run_definition.gd" id="1_run"]
+[ext_resource type="Script" path="res://scripts/data/stage_definition.gd" id="2_stage"]
+[ext_resource type="Resource" path="res://resources/markets/flea_market.tres" id="3_flea"]
+
+[sub_resource type="Resource" id="Stage_1"]
+script = ExtResource("2_stage")
+market = ExtResource("3_flea")
+profit_target = 300
+display_name = "Flea Market, morning"
+
+[sub_resource type="Resource" id="Stage_2"]
+script = ExtResource("2_stage")
+market = ExtResource("3_flea")
+profit_target = 600
+display_name = "Flea Market, afternoon"
+
+[sub_resource type="Resource" id="Stage_3"]
+script = ExtResource("2_stage")
+market = ExtResource("3_flea")
+profit_target = 1000
+display_name = "Flea Market, closing time"
+
+[resource]
+script = ExtResource("1_run")
+id = &"flea_run"
+display_name = "Flea Market run"
+unlocked_by_default = true
+cumulative_targets = true
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_1"), SubResource("Stage_2"), SubResource("Stage_3")])

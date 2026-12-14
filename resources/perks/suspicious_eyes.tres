@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerkDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="1_nmbbq"]
+[ext_resource type="Script" path="res://scripts/perks/perk_definition.gd" id="2_yp4kt"]
+
+[sub_resource type="Resource" id="Resource_qoxmd"]
+script = ExtResource("1_nmbbq")
+kind = 6
+amount = 3.0
+
+[resource]
+script = ExtResource("2_yp4kt")
+id = &"suspicious_eyes"
+display_name = "Suspicious Eyes"
+description = "Every third specimen you pick up comes with one free clue."
+rarity = 1
+playstyle = "Scientist"
+effects = Array[ExtResource("1_nmbbq")]([SubResource("Resource_qoxmd")])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/black_glassy_chunk.tres" id="1_j8ewt"]
+[ext_resource type="Resource" path="res://resources/materials/obsidian.tres" id="2_j0unp"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_03r8f"]
+
+[resource]
+script = ExtResource("3_03r8f")
+id = &"real_obsidian_chunk"
+display_name = "Obsidian Chunk"
+material = ExtResource("2_j0unp")
+appearance = ExtResource("1_j8ewt")
+base_value = 80
+generation_weight = 15.0
+description = "Genuine volcanic obsidian."
+tags = PackedStringArray()

@@ -1,0 +1,2393 @@
+# ROCK OR FAKE
+## Game Design Document (GDD) & Technical Implementation Specification
+
+Document version 1.0  
+Project type 2D incremental  roguelite  business simulation  
+Engine Godot 4.7  
+Primary platform PC  Desktop  
+Orientation Landscape  
+Target Single-player  
+Document purpose Implementation specification for an AI coding agent (Claude)
+
+---
+
+# 1. PROJECT OVERVIEW
+
+## 1.1 Game concept
+
+Rock or Fake is an absurd, strategy-driven rock appraisal and trading game.
+
+The player is an aspiring rock dealer who must determine whether mysterious specimens are genuine geological materials or convincing fakes.
+
+Each specimen has a hidden identity, material composition, properties, and market value. The player examines specimens using tools, gathers incomplete evidence, makes a decision, and either certifies the specimen as a real rock or rejects it as a fake.
+
+Correct decisions generate money. Incorrect decisions can cause financial losses, penalties, and reputation damage.
+
+The player begins as an inexperienced amateur with cheap, destructive tools. As the business grows, they unlock increasingly sophisticated equipment that allows them to identify specimens without damaging them.
+
+The ultimate progression fantasy
+
+Start by smashing suspicious rocks with a hammer. Eventually become a world-renowned geological expert with a laboratory full of absurdly advanced equipment.
+
+The gameplay combines
+
+- Incremental business progression.
+- Roguelite runs and temporary upgrades.
+- Probability-based decision-making.
+- Resource and budget management.
+- Equipment upgrades.
+- Specimen collection and discovery.
+- Absurd humor and satisfying reveals.
+
+## 1.2 Design pillars
+
+Every gameplay system should support one or more of these pillars.
+
+### Pillar 1 Incomplete information
+
+The player should rarely know the truth immediately.
+
+Tools reveal clues, not guaranteed answers. The player must interpret evidence and decide whether the potential reward justifies the risk.
+
+### Pillar 2 Risk versus reward
+
+Every examination has a cost.
+
+A cheap destructive test might reveal useful information but damage a valuable specimen. A sophisticated nondestructive test might be expensive but preserve its resale value.
+
+### Pillar 3 Meaningful progression
+
+The player should feel the transition from reckless amateur to professional appraiser.
+
+Equipment progression should change how the player approaches specimens, not simply increase a numerical accuracy stat.
+
+### Pillar 4 Absurd presentation, serious underlying systems
+
+The game should be funny, quirky, and occasionally ridiculous.
+
+However, the underlying simulation, economy, specimen properties, and evidence calculations must be consistent.
+
+### Pillar 5 Strategic replayability
+
+Each run should create different decisions through specimen variation, market modifiers, limited resources, and temporary perks.
+
+Permanent upgrades should give the player a reason to continue after failure.
+
+---
+
+# 2. GAME STRUCTURE
+
+The game has two interconnected progression layers.
+
+## 2.1 Run progression
+
+A run represents the player's attempt to operate a rock appraisal business across multiple markets.
+
+Each market has
+
+- A starting budget.
+- A limited examination allowance.
+- A profit target.
+- Available specimen sources.
+- Market-specific specimen distributions.
+- Possible modifiers.
+
+The player must acquire specimens, examine them, classify them, and sell them.
+
+A market is completed when its profit target is reached.
+
+If the player runs out of allowance without reaching the target, the run ends.
+
+The player may voluntarily leave a market after reaching its target and bank the result rather than continuing to take risks.
+
+## 2.2 Permanent business progression
+
+Progress earned during runs contributes to the player's permanent business.
+
+Permanent progression includes
+
+- Equipment unlocks.
+- Scientific knowledge.
+- Business upgrades.
+- New markets.
+- New specimen families.
+- Research.
+- Permanent passive bonuses.
+
+Permanent progression survives failed runs.
+
+The player should always retain some progress after a failed attempt.
+
+## 2.3 Temporary roguelite progression
+
+During a run, the player can acquire temporary perk cards.
+
+At the end of a completed market, offer three randomly selected perks and let the player choose one.
+
+Perks last for the current run unless otherwise specified.
+
+Perks should introduce strategic trade-offs and build variety, not merely provide small numerical bonuses.
+
+---
+
+# 3. CORE GAMEPLAY LOOP
+
+The main loop is
+
+1. Enter a market.
+2. Review available resources and market conditions.
+3. Acquire a free specimen or purchase one from an auction.
+4. Select an examination tool.
+5. Perform a test.
+6. Receive an evidence clue.
+7. Decide whether to conduct more tests.
+8. Classify the specimen as ROCK or FAKE.
+9. Reveal the true identity.
+10. Calculate the transaction.
+11. Update cash, profit, reputation, and research.
+12. Repeat until the market target is reached or the allowance runs out.
+13. Visit the shop and select a perk.
+14. Advance to the next market.
+
+The player must never physically touch specimens.
+
+All examination actions must happen through tools, instruments, or automated equipment.
+
+---
+
+# 4. SPECIMEN SYSTEM
+
+## 4.1 Specimen identity
+
+Every specimen has one hidden identity
+
+- REAL
+- FAKE
+
+The identity is assigned when the specimen instance is generated.
+
+It must never change because of examination, classification, or selling decisions.
+
+The player must not see the identity before making a classification decision.
+
+## 4.2 Specimen materials
+
+The initial prototype should include real geological materials and fake materials that can imitate them.
+
+Suggested real materials
+
+- Quartz.
+- Amethyst.
+- Obsidian.
+- Pyrite.
+- Calcite.
+- Granite.
+- Hematite.
+- Common meteorite-like mineral specimens.
+
+Suggested fake materials
+
+- Plastic.
+- Resin.
+- Painted glass.
+- Ceramic.
+- Synthetic composite.
+- Painted stone.
+- Coated wood.
+
+These are starting content suggestions, not a requirement to implement every material in the first build.
+
+Real and fake specimens should sometimes look nearly identical.
+
+For example
+
+- A genuine quartz cluster.
+- A plastic object shaped like a quartz cluster.
+- A glass imitation sold as a rare crystal.
+
+Their appearances may be similar, but their physical properties must differ.
+
+## 4.3 Specimen data model
+
+Use a reusable specimen definition and a separate runtime specimen instance.
+
+### SpecimenDefinition
+
+Each static specimen definition should contain
+
+ Field  Type  Description 
+---------
+ id  String  Unique identifier 
+ display_name  String  Name shown after reveal 
+ identity  Enum  REAL or FAKE 
+ material  String  Actual material 
+ base_value  Integer  Normal market value 
+ scrap_value  Integer  Value when correctly rejected 
+ rarity  Enum  COMMON, UNCOMMON, RARE, LEGENDARY 
+ generation_weight  Float  Relative generation probability 
+ properties  Dictionary  Physical material properties 
+ visual_profile  String  Associated visual asset 
+ evidence_profile  Dictionary  Material-specific test responses 
+ description  String  Reveal description 
+ tags  Array[String]  Search and collection tags 
+
+### SpecimenInstance
+
+Each generated specimen must have its own runtime state.
+
+ Field  Type  Description 
+---------
+ instance_id  String  Unique runtime ID 
+ definition_id  String  Reference to definition 
+ true_identity  Enum  Hidden identity 
+ true_material  String  Hidden material 
+ rolled_value  Integer  Actual value for this instance 
+ condition  Float  0.0 to 1.0 
+ damage_level  Float  0.0 to 1.0 
+ examination_history  Array  Tests already performed 
+ discovered_evidence  Array  Clues available to the player 
+ acquired_from  Enum  FREE_SAMPLE or AUCTION 
+ acquisition_cost  Integer  Purchase cost 
+ state  Enum  Current specimen state 
+ classification  Enum  ROCK, FAKE, or UNDECIDED 
+
+The specimen's true identity and properties must be stored separately from its visible presentation.
+
+Never expose hidden properties through ordinary UI bindings, debug labels, or player-facing logs.
+
+## 4.4 Specimen state machine
+
+Implement the following states
+
+- GENERATED
+- AVAILABLE
+- EXAMINING
+- CLASSIFIED
+- SOLD
+- DESTROYED
+
+Expected transitions
+
+GENERATED → AVAILABLE  
+AVAILABLE → EXAMINING  
+EXAMINING → AVAILABLE  
+AVAILABLE → CLASSIFIED  
+CLASSIFIED → SOLD
+
+A destroyed specimen can still be classified if enough evidence exists, but it cannot be sold for normal value.
+
+The system should prevent a specimen from being sold twice or examined after it has been finalized.
+
+## 4.5 Example specimen definitions
+
+Example genuine quartz
+
+```json
+{
+  id real_quartz_001,
+  display_name Quartz Cluster,
+  identity REAL,
+  material QUARTZ,
+  base_value 120,
+  scrap_value 0,
+  rarity COMMON,
+  generation_weight 20,
+  properties {
+    hardness 7.0,
+    density 2.65,
+    magnetic false,
+    fluorescence VARIABLE,
+    texture CRYSTALLINE,
+    structure NATURAL,
+    refractive_index 1.54
+  },
+  visual_profile quartz_cluster_01
+}
+```
+
+Example fake quartz
+
+```json
+{
+  id fake_plastic_001,
+  display_name Budget Quartz,
+  identity FAKE,
+  material PLASTIC,
+  base_value 120,
+  scrap_value 5,
+  rarity COMMON,
+  generation_weight 20,
+  properties {
+    hardness 2.0,
+    density 1.2,
+    magnetic false,
+    fluorescence VARIABLE,
+    texture ARTIFICIAL,
+    structure POLYMER,
+    refractive_index 1.49
+  },
+  visual_profile fake_quartz_01
+}
+```
+
+The two examples intentionally have similar base values and appearance profiles.
+
+Their material properties differ.
+
+---
+
+# 5. EXAMINATION AND EVIDENCE SYSTEM
+
+## 5.1 Core principle
+
+Examination tools reveal evidence about a specimen.
+
+They should not simply say
+
+- 80% chance this is real.
+- This is definitely fake.
+- Correct answer REAL.
+
+The player should interpret qualitative evidence.
+
+Examples
+
+- Unusually high scratch resistance.
+- Surface coating appears artificial.
+- Fluorescence detected under UV.
+- Density falls outside the expected range.
+- Internal structure appears inconsistent with natural formation.
+
+The player sees the clue, not the underlying probability.
+
+## 5.2 Hidden probability engine
+
+The game should maintain an internal estimate of whether a specimen is real or fake.
+
+Let
+
+- R = specimen is real.
+- F = specimen is fake.
+- E = observed evidence.
+
+The posterior probability is
+
+[
+P(RE)=frac{P(ER)P(R)}
+{P(ER)P(R)+P(EF)P(F)}
+]
+
+The starting prior is 50% real and 50% fake for the initial tutorialprototype market.
+
+The player does not see these percentages.
+
+The probability engine is for internal consistency, balancing, simulation, and future systems.
+
+### Important implementation requirements
+
+1. Evidence likelihoods must depend on material and tool.
+2. Do not use one global accuracy value for all tools.
+3. Do not assume all evidence is independent.
+4. Avoid double-counting correlated evidence.
+5. Evidence must be generated from the specimen's actual properties.
+6. A clue must not be fabricated independently of the actual specimen.
+7. The player must be able to make decisions with incomplete or ambiguous evidence.
+
+For example, a magnet may distinguish some iron-rich minerals from nonmagnetic materials but cannot reliably distinguish quartz from glass or plastic.
+
+A UV flashlight may reveal fluorescence, but fluorescence alone does not establish whether a specimen is genuine.
+
+## 5.3 Evidence model
+
+Each tool test should return a structured result.
+
+Suggested fields
+
+ Field  Type  Description 
+---------
+ test_id  String  Unique test 
+ tool_id  String  Tool used 
+ property_examined  String  Property measured 
+ observed_value  Variant  Actual observed result 
+ evidence_strength  Float  Internal signal strength 
+ clue_id  String  Player-facing clue 
+ evidence_group  String  Correlation group 
+ is_hidden  Boolean  Whether the result is visible 
+ timestamp  Integer  Examination order 
+
+Store raw observations separately from interpreted clues.
+
+The evidence engine should calculate its internal likelihoods from the actual observation and the specimen's material-specific evidence profile.
+
+## 5.4 Correlated evidence
+
+Some tests may reveal related properties.
+
+For example, a screwdriver scratch test and a nail hardness test may both provide evidence about surface hardness.
+
+The probability engine must avoid treating strongly correlated evidence as completely independent.
+
+For the MVP, use one of these approaches
+
+- Group related observations and use a joint likelihood model.
+- Use an evidence group and reduce the contribution of repeated correlated observations.
+- Track the underlying property and prevent duplicate updates when a test is merely repeating the same information.
+
+Prefer a data-driven solution that can be extended later.
+
+---
+
+# 6. TOOL PROGRESSION
+
+Tool progression is one of the game's most important mechanics.
+
+The player begins with cheap, destructive tools and gradually unlocks professional nondestructive equipment.
+
+Tools should create different strategies rather than simply being increasingly accurate versions of the same instrument.
+
+## 6.1 Tool generations
+
+### Generation 1 Destructive amateur tools
+
+Starting equipment.
+
+These tools are inexpensive and can reveal useful evidence, but they risk damaging specimens.
+
+- Screwdriver.
+- Hammer.
+- Nail.
+- Blade.
+
+### Generation 2 Amateur investigator tools
+
+Early nondestructive upgrades.
+
+- Magnifying glass.
+- UV flashlight.
+- Magnet.
+- Precision weighing scale.
+
+### Generation 3 Professional appraiser tools
+
+More reliable and specialized equipment.
+
+- Digital microscope.
+- Refractometer.
+- Density measurement equipment.
+- Advanced optical analysis.
+
+### Generation 4 Geological mad scientist equipment
+
+Late-game technology.
+
+- X-ray fluorescence analyzer.
+- Spectroscopy scanner.
+- Automated mineral identification.
+- AI-powered specimen analyzer.
+
+These tools should eventually make the player feel like an absurdly overqualified rock detective.
+
+## 6.2 Initial tool balancing
+
+These are prototype values and should be stored in data resources, not hardcoded throughout gameplay logic.
+
+ Tool  Purchase price  Test cost  Allowance cost  Damage chance 
+---------------
+ Screwdriver  Free  $2  1  35% 
+ Hammer  $25  $3  1  50% 
+ Nail  $15  $1  1  20% 
+ Blade  $35  $3  1  30% 
+ Magnifying glass  $100  $2  1  0% 
+ UV flashlight  $180  $5  1  0% 
+ Magnet  $120  $3  1  0% 
+ Precision scale  $250  $5  1  0% 
+
+For the MVP, implement four destructive starting tools and at least two nondestructive unlocks.
+
+## 6.3 Tool data model
+
+Every tool should contain
+
+ Field  Type  Description 
+---------
+ id  String  Unique identifier 
+ display_name  String  Name 
+ generation  Integer  1–4 
+ purchase_price  Integer  Permanent unlock cost 
+ test_cost  Integer  Cash cost per test 
+ allowance_cost  Integer  Market allowance consumed 
+ examines  Array  Properties examined 
+ damage_probability  Float  Probability of damage 
+ real_damage_severity  Float  Damage severity for real specimens 
+ fake_damage_severity  Float  Damage severity for fake specimens 
+ evidence_profile  Dictionary  Material-specific test behaviour 
+ unlock_requirement  Dictionary  Required market or research 
+ description  String  Player-facing explanation 
+
+## 6.4 Destructive test mechanics
+
+A destructive test can
+
+1. Reveal evidence.
+2. Damage the specimen.
+3. Reduce condition and resale value.
+4. Potentially expose a fake material.
+5. Potentially destroy a specimen.
+
+Damage must be independent of identity classification.
+
+A real specimen can be damaged and still be real.
+
+A fake specimen can be damaged and become easier to identify.
+
+Suggested prototype behaviour
+
+- Screwdriver scratches the surface, potentially revealing coating or material underneath.
+- Hammer reveals fracture structure and internal composition but has high damage risk.
+- Nail tests surface hardness with relatively low damage.
+- Blade scrapes coatings and may expose paint, resin, or artificial material.
+
+Damage should have meaningful consequences.
+
+For example, damaging genuine quartz reduces its sale value. Damaging a fake may expose the imitation and improve confidence in rejecting it.
+
+However, the fake should not automatically become valuable just because it is damaged.
+
+## 6.5 Nondestructive examination
+
+Nondestructive tools preserve the specimen's condition.
+
+Examples
+
+- Magnifier surface structure, inclusions, texture, manufacturing marks.
+- UV flashlight fluorescence.
+- Magnet magnetic response.
+- Precision scale weight.
+- Digital microscope microscopic surface and crystal structure.
+- Refractometer refractive index.
+- Spectrometer material composition.
+
+Every test should have its own limitations.
+
+No single early-game nondestructive tool should solve every specimen.
+
+## 6.6 Permanent equipment ownership
+
+Purchased tools remain unlocked across runs.
+
+For the MVP
+
+- Tool purchases are permanent.
+- Examination costs are paid per use.
+- Tools do not break or require repairs.
+- No durability system is required.
+
+Durability and repair costs may be considered in a future update.
+
+---
+
+# 7. DAMAGE AND CONDITION SYSTEM
+
+Damage and specimen identity must remain separate.
+
+Use a condition value between 0.0 and 1.0.
+
+A specimen at 1.0 is undamaged.
+
+A specimen at 0.5 has lost half of its condition.
+
+A specimen at 0.0 is destroyed.
+
+Suggested value calculation
+
+[
+V_{text{real}}=V_{text{base}}times C
+]
+
+Where
+
+- V_base = rolled base value.
+- C = current condition.
+
+For fake specimens, damage may expose artificial construction.
+
+The player can still identify and reject them, but severe damage should reduce their scrap value.
+
+Example
+
+[
+V_{text{scrap}}=V_{text{scrap base}}times C
+]
+
+The damage system should support different severity profiles for real and fake materials.
+
+Do not apply the same damage outcome to every specimen.
+
+The tool's damage probability and severity should be configurable per tool and material.
+
+---
+
+# 8. SPECIMEN ACQUISITION
+
+The acquisition system is hybrid.
+
+Players can receive free specimens or purchase specimens through auctions.
+
+## 8.1 Free samples
+
+- Cost no cash.
+- Consume 1 market allowance.
+- Provide an opportunity to earn money without an acquisition fee.
+- May contain common, unusual, or occasionally valuable specimens depending on the market.
+
+## 8.2 Paid auctions
+
+- Cost cash.
+- Consume 2 market allowance.
+- Provide access to potentially higher-value specimens.
+- Should offer better upside than free samples.
+- Carry financial risk.
+
+Auction specimens must be generated with a hidden identity.
+
+The player should not receive the actual identity or exact value before purchasing.
+
+An auction may show limited information such as
+
+- A visual preview.
+- Seller description.
+- Claimed material.
+- Estimated category.
+- Suspicious seller notes.
+
+Seller descriptions may be misleading, but they should be generated using a controlled system.
+
+### Auction balancing
+
+Internally calculate expected value
+
+[
+EV=P(R)V(R)+P(F)V(F)-C_{text{purchase}}-C_{text{tests}}-P_{text{expected}}
+]
+
+The player should not initially see this exact calculation.
+
+Some auction opportunities should be profitable, but not all.
+
+For the MVP, auctions can use a simple purchase price and hidden specimen generation. More complex auction mechanics are a future improvement.
+
+---
+
+# 9. MARKET AND RESOURCE SYSTEM
+
+## 9.1 Market allowance
+
+The selected market budget system is an action-based allowance.
+
+It represents the player's available operational capacity during a market.
+
+It is not a real-time countdown.
+
+Actions consume allowance.
+
+The player must manage how many specimens to acquire and how many tests to perform.
+
+Suggested MVP rules
+
+ Action  Allowance cost 
+------
+ Acquire free sample  1 
+ Purchase auction specimen  2 
+ Perform examination test  1 
+ Classify specimen  0 
+ Sell specimen  0 
+ Open shop  0 
+ Purchase permanent upgrade  0 
+
+The shop and permanent upgrades should primarily be accessed between markets.
+
+For the first prototype, avoid allowing free actions to create an unlimited resource exploit.
+
+## 9.2 Initial market values
+
+These are balancing placeholders.
+
+ Parameter  Initial value 
+------
+ Starting cash  $100 
+ Starting allowance  20 
+ Initial profit target  $300 
+ Starting prior probability  5050 
+ Free sample allowance cost  1 
+ Auction allowance cost  2 
+ Examination allowance cost  1 
+
+## 9.3 Market progression
+
+Initial market progression proposal
+
+ Market  Allowance  Profit target 
+---------
+ Flea Market  20  $300 
+ Town Market  24  $1,000 
+ Collector Market  28  $3,000 
+ International Auction  32  $10,000 
+
+These values must be configurable.
+
+The balancing system should make later markets more challenging through specimen complexity, higher stakes, and market modifiers—not merely higher prices.
+
+## 9.4 Market completion
+
+A market is completed when
+
+[
+P_m geq T_m
+]
+
+Where
+
+- P_m = current market profit.
+- T_m = market profit target.
+
+The player can choose to leave once the target is reached.
+
+If allowance reaches zero before the target is achieved, the run fails.
+
+Do not automatically fail a player merely because they have spent all their cash if they still have valid ways to earn money.
+
+However, if no viable action remains, the market should end.
+
+## 9.5 Market profit calculation
+
+Track
+
+- Sales income.
+- Scrap income.
+- Auction acquisition costs.
+- Examination costs.
+- Incorrect certification penalties.
+- Other market rewards.
+
+Use
+
+[
+P_m=S+A-C_t-C_a-P
+]
+
+Where
+
+- S = sales and scrap income.
+- A = bonuses and rewards.
+- C_t = examination costs.
+- C_a = acquisition costs.
+- P = penalties.
+
+Make the calculation auditable in the market summary.
+
+---
+
+# 10. CLASSIFICATION AND SELLING
+
+Each specimen must be classified individually.
+
+The player has two decisions
+
+- CERTIFY AS ROCK.
+- REJECT AS FAKE.
+
+The true identity is revealed after the decision.
+
+## 10.1 Correct classification
+
+If the player certifies a real specimen
+
+- Award its condition-adjusted market value.
+- Increase reputation.
+- Award research points.
+
+If the player rejects a fake specimen
+
+- Award its scrap value.
+- Increase reputation.
+- Award research points.
+
+## 10.2 Incorrect classification
+
+If the player certifies a fake
+
+- Apply a financial penalty.
+- Reduce reputation.
+- Award reduced or no identification research.
+
+If the player rejects a real specimen
+
+- Lose the potential sale value.
+- Apply a smaller reputation penalty than an incorrect certification.
+- Award limited or no research.
+
+Suggested placeholder formula
+
+ Outcome  Result 
+------
+ Real classified as ROCK  Full condition-adjusted value 
+ Fake classified as FAKE  Scrap value 
+ Fake classified as ROCK  Penalty = 25% of base value 
+ Real classified as FAKE  $0 revenue 
+
+The 25% penalty is a prototype value.
+
+Keep penalty amounts configurable per market.
+
+## 10.3 Transaction feedback
+
+After classification, show a satisfying reveal.
+
+Examples
+
+- Correct real identification specimen sparkles, value appears, coins are added.
+- Correct fake rejection fake breaks open and reveals plastic or resin.
+- Incorrect certification a customer complains that the rock is plastic.
+- Incorrect rejection the specimen is revealed as a rare mineral that the player discarded.
+
+Humor should be part of the feedback system.
+
+---
+
+# 11. REPUTATION AND RESEARCH
+
+These are separate progression resources.
+
+## 11.1 Reputation
+
+Reputation determines access to better markets and opportunities.
+
+- Correct identification increases reputation.
+- Incorrect certification decreases reputation.
+- Incorrectly rejecting a genuine specimen decreases reputation slightly.
+- Higher reputation unlocks advanced markets and auction opportunities.
+
+Reputation should be visible in the UI.
+
+## 11.2 Research points
+
+Research points unlock permanent upgrades.
+
+Suggested initial rewards
+
+ Achievement  Research points 
+------
+ Correctly identify specimen  1 
+ Discover new material  5 
+ Identify rare specimen  10 
+ Complete market  15 
+ Beat market target by 50%  10 
+ Complete full run  40 
+
+These are prototype values.
+
+Avoid awarding duplicate discovery bonuses for the same specimen type unless a future research upgrade explicitly allows it.
+
+Research earned on a failed run must persist.
+
+---
+
+# 12. PERK SYSTEM
+
+Perks are temporary roguelite upgrades.
+
+At the end of a completed market, display three random perk choices.
+
+The player selects one.
+
+Perks remain active for the current run.
+
+## 12.1 Initial perk examples
+
+### Lucky Pebble
+
+10% chance to double the sale value of a real specimen.
+
+### Suspicious Eyes
+
+Every fifth specimen reveals one free clue.
+
+### Safety First
+
+Reduces destructive tool damage probability by 30%.
+
+### Fake Enthusiast
+
+Correctly rejected fake specimens earn 3x scrap value.
+
+### Grandpa's Notebook
+
+Previously encountered materials become easier to identify.
+
+### Greedy Hands
+
+Real specimens sell for 2x value, but incorrect certification penalties are doubled.
+
+## 12.2 Perk rarities
+
+- COMMON
+- UNCOMMON
+- RARE
+- LEGENDARY
+
+## 12.3 Perk design requirements
+
+Perks should create different playstyles.
+
+Potential builds
+
+- Scientist focuses on information quality and nondestructive examination.
+- Gambler takes risks for high-value specimens.
+- Scrap Dealer profits from identifying and rejecting fakes.
+- Auctioneer specializes in acquiring undervalued specimens.
+- Destroyer embraces destructive testing and damage-related bonuses.
+
+Avoid designing every perk as a simple accuracy bonus.
+
+Some perks should introduce meaningful downsides.
+
+---
+
+# 13. PERMANENT RESEARCH TREE
+
+The research hub is named
+
+Institute of Questionable Geology
+
+The player invests research points into four branches.
+
+## 13.1 Scientific Knowledge
+
+Focus Understanding materials and evidence.
+
+Potential upgrades
+
+- Quartz Recognition.
+- Resin Detection.
+- Improved Mineral Knowledge.
+- Advanced Mineral Analysis.
+- Spectrometer Unlock.
+- Better Interpretation of Ambiguous Evidence.
+
+## 13.2 Business Development
+
+Focus Increasing profitability.
+
+Potential upgrades
+
+- Better Resale Prices.
+- Lower Auction Fees.
+- More Free Samples.
+- Higher Starting Capital.
+- Improved Customer Trust.
+- Better Market Access.
+
+## 13.3 Equipment Engineering
+
+Focus Better tools.
+
+Potential upgrades
+
+- Precision Magnifier.
+- Improved UV Flashlight.
+- Safer Scratch Testing.
+- Advanced Density Measurement.
+- Improved Refractometer.
+- Automated Specimen Scanner.
+
+## 13.4 Questionable Techniques
+
+Focus Absurd and unconventional advantages.
+
+Potential upgrades
+
+- Suspicious Intuition.
+- Lucky Specimen Generation.
+- Fake Detection Bonuses.
+- Auction Manipulation.
+- Unusual Seller Connections.
+- Experimental Examination Methods.
+
+Research upgrades must be data-driven and support prerequisite relationships.
+
+The research tree should visually show locked, available, purchased, and completed nodes.
+
+---
+
+# 14. MARKET THEMES AND MODIFIERS
+
+Markets should introduce distinct gameplay challenges.
+
+Initial ideas
+
+ Market  Theme  Potential modifier 
+---------
+ Flea Market  Suspicious specimens  Unreliable seller descriptions 
+ Tourist Market  Convincing imitations  Fakes look more realistic 
+ Mineral Convention  Serious collectors  More genuine specimens 
+ Black Market  High stakes  High values and penalties 
+ Collector's Auction  Rare objects  More unusual specimens 
+
+Market distributions should be configurable.
+
+The player should not see the exact probability distribution of real versus fake specimens.
+
+Market modifiers should be communicated through flavor text and observable changes, not exact odds.
+
+Example introduction
+
+The International Geological Association has sent you a rock. They expect you to know what it is. Good luck.
+
+---
+
+# 15. BOSS SPECIMENS AND SPECIAL ENCOUNTERS
+
+Potential future encounters
+
+### Golden Pebble
+
+Looks like a gold nugget.
+
+Could be a valuable real mineral or painted plastic.
+
+Visual evidence is intentionally misleading.
+
+### Meteorite
+
+Potentially valuable.
+
+Must be distinguished from slag or industrial waste.
+
+### Legendary Rock
+
+Extremely valuable specimen.
+
+Incorrect certification carries a major penalty.
+
+Special specimens should use the same specimen and evidence architecture as ordinary objects.
+
+Do not implement a separate examination system for bosses.
+
+---
+
+# 16. USER INTERFACE AND VISUAL DIRECTION
+
+## 16.1 Visual style
+
+The visual identity is
+
+- Absurd.
+- Quirky.
+- Cozy.
+- Slightly ridiculous.
+- Workshop  laboratory atmosphere.
+- Approachable rather than scientifically intimidating.
+
+The player should feel like they are running a questionable but increasingly sophisticated rock appraisal business.
+
+The UI should be readable and functional before decorative effects are added.
+
+## 16.2 Main screen layout
+
+Desktop-first landscape layout.
+
+### Top bar
+
+Display
+
+- Cash.
+- Current market.
+- Market profit.
+- Profit target.
+- Remaining allowance.
+- Reputation.
+
+### Center area
+
+The specimen examination table.
+
+Display
+
+- Current specimen illustration.
+- Specimen name only if it is safe to reveal.
+- Condition indicator if appropriate.
+- Acquisition source.
+- Examination clues.
+- Examination history.
+
+Do not reveal true identity or hidden material.
+
+### Left or right examination panel
+
+Display available tools.
+
+Each tool should show
+
+- Name.
+- Icon.
+- Test cost.
+- Allowance cost.
+- Whether it risks damage.
+- What property it examines.
+
+Selecting a tool should show a short explanation before the player confirms the test.
+
+### Decision panel
+
+Two prominent actions
+
+- CERTIFY AS ROCK.
+- REJECT AS FAKE.
+
+The decision panel should be disabled when the specimen is not in a valid state.
+
+### Bottom navigation
+
+- Market.
+- Shop.
+- Inventory.
+- Research.
+- Collection.
+
+## 16.3 Important UI screens
+
+Implement these scenes
+
+1. Main Menu.
+2. Market Screen.
+3. Specimen Examination.
+4. Classification Reveal.
+5. Shop.
+6. Perk Selection.
+7. Research Tree.
+8. Inventory  Collection.
+9. Market Summary.
+10. Run Failure.
+11. Run Completion.
+
+For the MVP, some of these can be panels or overlays within the main scene rather than separate full screens.
+
+## 16.4 Feedback and animations
+
+Prioritize
+
+- Specimen drops onto examination table.
+- Tool selection and examination animation.
+- Damage animation for destructive tools.
+- Clue cards appearing.
+- Classification reveal.
+- Coins and money updates.
+- Market target progress.
+- Perk selection.
+- Market transition.
+
+The initial implementation may use placeholder sprites and simple animations.
+
+Gameplay must work without final artwork.
+
+---
+
+# 17. TECHNICAL ARCHITECTURE
+
+## 17.1 General implementation principles
+
+Use Godot 4.7 and GDScript.
+
+Use a modular architecture.
+
+Keep game rules separate from UI.
+
+Use typed GDScript where practical.
+
+Use Resources or JSON data files for configurable content.
+
+Avoid one enormous GameManager script.
+
+Do not make the UI responsible for calculating specimen identity, damage, probability, or financial transactions.
+
+All gameplay decisions must pass through their relevant manager or domain system.
+
+## 17.2 Recommended project structure
+
+```text
+RockOrFake
+│
+├── project.godot
+│
+├── scenes
+│   ├── main
+│   │   ├── Main.tscn
+│   │   └── MainMenu.tscn
+│   │
+│   ├── market
+│   │   ├── MarketScreen.tscn
+│   │   └── MarketSummary.tscn
+│   │
+│   ├── specimen
+│   │   ├── Specimen.tscn
+│   │   └── SpecimenReveal.tscn
+│   │
+│   ├── examination
+│   │   └── ExaminationPanel.tscn
+│   │
+│   ├── shop
+│   │   └── Shop.tscn
+│   │
+│   ├── research
+│   │   └── ResearchTree.tscn
+│   │
+│   ├── perks
+│   │   └── PerkSelection.tscn
+│   │
+│   └── ui
+│       ├── TopBar.tscn
+│       ├── ClueCard.tscn
+│       └── ToolCard.tscn
+│
+├── scripts
+│   ├── autoload
+│   │   ├── GameManager.gd
+│   │   ├── EconomyManager.gd
+│   │   ├── SaveManager.gd
+│   │   └── ResearchManager.gd
+│   │
+│   ├── specimen
+│   │   ├── SpecimenDefinition.gd
+│   │   ├── SpecimenInstance.gd
+│   │   └── SpecimenGenerator.gd
+│   │
+│   ├── examination
+│   │   ├── ToolDefinition.gd
+│   │   ├── ExaminationManager.gd
+│   │   ├── EvidenceEngine.gd
+│   │   └── DamageSystem.gd
+│   │
+│   ├── market
+│   │   ├── MarketDefinition.gd
+│   │   ├── MarketManager.gd
+│   │   └── RunState.gd
+│   │
+│   ├── progression
+│   │   ├── PerkDefinition.gd
+│   │   ├── PerkManager.gd
+│   │   └── ResearchManager.gd
+│   │
+│   └── data
+│       ├── DataLoader.gd
+│       └── GameEnums.gd
+│
+├── resources
+│   ├── specimens
+│   ├── tools
+│   ├── perks
+│   ├── markets
+│   └── research
+│
+├── assets
+│   ├── specimens
+│   ├── tools
+│   ├── ui
+│   ├── backgrounds
+│   ├── effects
+│   └── audio
+│
+└── tests
+    ├── test_specimen_generator.gd
+    ├── test_examination.gd
+    ├── test_economy.gd
+    ├── test_market.gd
+    └── test_probability.gd
+```
+
+The structure may evolve, but maintain clear separation between systems.
+
+## 17.3 Responsibilities of core systems
+
+### GameManager
+
+Responsible for
+
+- Current game state.
+- Starting and ending runs.
+- Current market progression.
+- Coordinating high-level transitions.
+- Exposing game-state signals to UI.
+
+It must not contain all economic or examination calculations.
+
+### SpecimenGenerator
+
+Responsible for
+
+- Selecting specimen definitions.
+- Applying market-specific generation weights.
+- Creating unique instances.
+- Rolling specimen values and appearance variations.
+- Ensuring hidden identity is fixed.
+
+### ExaminationManager
+
+Responsible for
+
+- Validating tool use.
+- Checking ownership and costs.
+- Consuming allowance.
+- Triggering evidence generation.
+- Recording examination history.
+- Applying damage through DamageSystem.
+
+### EvidenceEngine
+
+Responsible for
+
+- Interpreting actual specimen properties.
+- Calculating material-specific test observations.
+- Producing clue results.
+- Updating internal evidence likelihoods.
+- Preventing inappropriate double-counting.
+
+### DamageSystem
+
+Responsible for
+
+- Rolling damage probability.
+- Calculating damage severity.
+- Updating specimen condition.
+- Determining whether the specimen is destroyed.
+- Returning damage events for UI feedback.
+
+### EconomyManager
+
+Responsible for
+
+- Examination costs.
+- Auction purchases.
+- Sale payouts.
+- Scrap value.
+- Penalties.
+- Market profit.
+- Cash balance.
+
+### MarketManager
+
+Responsible for
+
+- Market configuration.
+- Allowance.
+- Profit targets.
+- Market modifiers.
+- Market completion.
+- Market failure.
+
+### ResearchManager
+
+Responsible for
+
+- Research point rewards.
+- Permanent upgrades.
+- Unlock requirements.
+- Research persistence.
+
+### PerkManager
+
+Responsible for
+
+- Generating perk choices.
+- Applying temporary effects.
+- Managing active perks.
+- Resetting run-specific perks.
+
+### SaveManager
+
+Responsible for
+
+- Saving permanent progress.
+- Saving settings.
+- Loading player progression.
+- Validating save data.
+- Handling missing or outdated fields.
+
+## 17.4 RunState model
+
+Use a dedicated runtime state object.
+
+Suggested fields
+
+```gdscript
+class_name RunState
+
+var cash int = 100
+var market_allowance int = 20
+var market_profit int = 0
+var reputation int = 0
+
+var current_market int = 1
+
+var specimens Array = []
+var inventory Array = []
+var purchased_auctions Array = []
+
+var temporary_perks Array = []
+
+var market_completed bool = false
+var run_failed bool = false
+var run_completed bool = false
+```
+
+Add fields for
+
+- Market expenses.
+- Total revenue.
+- Number of tests.
+- Correct classifications.
+- Incorrect classifications.
+- Newly discovered materials.
+- Current market modifiers.
+
+Do not use permanent player progression fields as temporary RunState values.
+
+## 17.5 Signals and communication
+
+Use signals for system communication.
+
+Examples
+
+- cash_changed
+- allowance_changed
+- specimen_acquired
+- examination_completed
+- evidence_discovered
+- specimen_damaged
+- specimen_classified
+- specimen_sold
+- market_completed
+- market_failed
+- research_points_changed
+- perk_selected
+
+UI scenes should listen to signals rather than polling every system continuously.
+
+---
+
+# 18. DATA-DRIVEN DESIGN
+
+Specimens, tools, markets, perks, and research upgrades must be configurable without changing core gameplay code.
+
+Prefer custom Godot Resources for content definitions.
+
+JSON may be used for data import, balancing tools, or simulation configuration.
+
+Avoid scattering values such as damage probability, test costs, and market targets across scripts.
+
+Example tool configuration
+
+```json
+{
+  id basic_screwdriver,
+  display_name Suspicious Screwdriver,
+  generation 1,
+  purchase_price 0,
+  test_cost 2,
+  allowance_cost 1,
+  examines [
+    surface_coating,
+    hardness
+  ],
+  damage {
+    probability 0.35,
+    real_severity 0.20,
+    fake_severity 0.50
+  }
+}
+```
+
+The implementation should support adding a new tool or specimen through data configuration without rewriting the examination system.
+
+---
+
+# 19. SAVE SYSTEM
+
+Permanent progress must survive closing the game and failed runs.
+
+Persist
+
+- Purchased equipment.
+- Research points.
+- Research unlocks.
+- Reputation, if designed as permanent.
+- Unlocked markets.
+- Discovered specimen types.
+- Collection progress.
+- Settings.
+- Best run statistics.
+
+Temporary run state should be saved only if run-resume functionality is implemented.
+
+For the MVP, it is acceptable to save permanent progression and restart an interrupted run.
+
+Use versioned save data.
+
+Provide a safe default state if no save exists.
+
+Do not allow malformed save data to crash the game.
+
+---
+
+# 20. MVP SCOPE
+
+The first playable version should validate whether examining mysterious specimens under uncertainty is fun.
+
+Do not attempt to implement the entire long-term game immediately.
+
+## 20.1 MVP features
+
+### Core gameplay
+
+- One playable market.
+- Starting cash.
+- Market allowance.
+- Profit target.
+- Free specimen acquisition.
+- Basic paid auction acquisition.
+- Specimen examination.
+- Classification.
+- Sale and penalty calculations.
+- Market success and failure.
+
+### Specimens
+
+- 10–15 specimen definitions.
+- Approximately four real specimen types.
+- Approximately three fake material types.
+- Multiple specimen instances.
+- Hidden identity.
+- Material-specific physical properties.
+- Condition and damage.
+
+### Tools
+
+Starting destructive tools
+
+- Screwdriver.
+- Hammer.
+- Nail.
+- Blade.
+
+At least two unlockable nondestructive tools
+
+- Magnifying glass.
+- Magnet or UV flashlight.
+
+### Evidence
+
+- Tool-specific examination.
+- Qualitative clues.
+- Internal probability tracking.
+- Material-specific evidence likelihood.
+- Correlated evidence handling.
+
+### Progression
+
+- Cash.
+- Reputation.
+- Research points.
+- Basic permanent equipment unlocks.
+- Three initial temporary perks.
+- Basic shop.
+- Market summary.
+
+### UI
+
+- Main market screen.
+- Specimen display.
+- Examination panel.
+- Classification panel.
+- Reveal.
+- Shop.
+- Market summary.
+
+### Persistence
+
+- Save purchased tools.
+- Save research progression.
+- Save unlocked content.
+
+## 20.2 Explicitly exclude from MVP
+
+Do not implement these unless required by the core systems
+
+- Multiplayer.
+- Online leaderboards.
+- Hundreds of specimen definitions.
+- Multiple playable locations.
+- Full auction-house simulation.
+- Daily events.
+- Seasonal events.
+- Complex customer relationships.
+- Procedural story campaigns.
+- Advanced collection challenges.
+- Full research tree.
+- Every generation of advanced equipment.
+- Complex market negotiations.
+- Real-time countdown mechanics.
+- Equipment durability and repairs.
+
+These are future expansion opportunities.
+
+---
+
+# 21. IMPLEMENTATION PHASES
+
+Implement the game in small, testable milestones.
+
+Do not attempt to build the entire game in one pass.
+
+## Phase 1 Project foundation
+
+Tasks
+
+1. Create Godot 4.7 project.
+2. Configure desktop landscape resolution.
+3. Create folder structure.
+4. Configure autoloads.
+5. Define enums and core data classes.
+6. Create initial specimen and tool resources.
+7. Implement basic save system.
+8. Create a simple debug scene.
+
+Acceptance criteria
+
+- Project opens without errors.
+- Core scripts load.
+- A specimen definition can be loaded.
+- A specimen instance can be created.
+- Permanent progression can be saved and loaded.
+
+## Phase 2 Specimen generation
+
+Tasks
+
+1. Implement specimen definitions.
+2. Implement specimen instances.
+3. Implement market-specific generation weights.
+4. Implement unique instance IDs.
+5. Implement value and appearance variation.
+6. Ensure identity remains fixed.
+
+Acceptance criteria
+
+- The generator can create real and fake specimens.
+- Generated instances contain valid properties.
+- Hidden identity cannot be changed by classification.
+- Repeated generations create distinct instances.
+- Market weights affect generation as expected.
+
+## Phase 3 Examination system
+
+Tasks
+
+1. Implement tool definitions.
+2. Implement tool ownership checks.
+3. Implement examination costs.
+4. Implement allowance consumption.
+5. Implement material-specific test observations.
+6. Implement clue generation.
+7. Implement evidence history.
+8. Implement internal probability updates.
+9. Implement correlated evidence protection.
+
+Acceptance criteria
+
+- Every tool can examine its intended properties.
+- Test results reflect actual specimen properties.
+- Clues do not reveal the answer directly.
+- Repeating a test cannot create unlimited free evidence.
+- Examination consumes the correct resources.
+- Evidence history is preserved.
+
+## Phase 4 Damage system
+
+Tasks
+
+1. Implement damage probability.
+2. Implement damage severity.
+3. Apply material-specific damage behaviour.
+4. Update condition.
+5. Implement destroyed specimen state.
+6. Update resale and scrap values.
+
+Acceptance criteria
+
+- Destructive tools can damage specimens.
+- Nondestructive tools never cause damage in the MVP.
+- Damage changes condition and sale value.
+- Destroyed specimens cannot be sold normally.
+- Damage does not change specimen identity.
+
+## Phase 5 Classification and economy
+
+Tasks
+
+1. Implement ROCK and FAKE decisions.
+2. Reveal true identity after classification.
+3. Calculate sale payouts.
+4. Calculate scrap payouts.
+5. Apply penalties.
+6. Update cash and profit.
+7. Update reputation.
+8. Award research points.
+
+Acceptance criteria
+
+- Correct decisions produce expected outcomes.
+- Incorrect decisions apply configured penalties.
+- A specimen cannot be classified twice.
+- A specimen cannot be sold twice.
+- All transactions appear in the market ledger.
+- Market profit matches the ledger.
+
+## Phase 6 Market loop
+
+Tasks
+
+1. Implement market definitions.
+2. Implement starting resources.
+3. Implement free samples.
+4. Implement paid auction specimens.
+5. Implement allowance tracking.
+6. Implement profit target.
+7. Implement voluntary market exit.
+8. Implement market completion.
+9. Implement market failure.
+
+Acceptance criteria
+
+- A player can acquire, examine, classify, and sell specimens.
+- Allowance is correctly consumed.
+- The market ends when the target is reached or allowance runs out.
+- The player can voluntarily leave a successful market.
+- Market success and failure are correctly determined.
+
+## Phase 7 Shop and permanent progression
+
+Tasks
+
+1. Implement tool shop.
+2. Implement permanent equipment ownership.
+3. Implement research points.
+4. Implement basic research unlocks.
+5. Implement persistence.
+6. Add at least two nondestructive tools.
+
+Acceptance criteria
+
+- A purchased tool remains unlocked after restarting.
+- Research progress persists.
+- Locked tools cannot be used.
+- Insufficient cash prevents purchases.
+- Permanent purchases do not modify already completed market results.
+
+## Phase 8 Perks
+
+Tasks
+
+1. Implement perk definitions.
+2. Implement rarity.
+3. Generate three choices after a successful market.
+4. Apply selected perk.
+5. Reset temporary perks after a failed or completed run.
+
+Acceptance criteria
+
+- Three valid perk choices appear.
+- Only one can be selected.
+- The selected perk affects the correct systems.
+- Temporary perks do not persist into a new run.
+
+## Phase 9 UI and presentation
+
+Tasks
+
+1. Build the main market screen.
+2. Build specimen display.
+3. Build examination panel.
+4. Build clue cards.
+5. Build classification reveal.
+6. Build shop.
+7. Build perk selection.
+8. Build market summary.
+9. Add placeholder animations and sounds.
+
+Acceptance criteria
+
+- Every gameplay system is accessible through UI.
+- The player can complete a market without debug controls.
+- Hidden information is never accidentally displayed.
+- UI updates after system signals.
+- The layout works at the configured desktop resolution.
+
+## Phase 10 Balancing and polish
+
+Tasks
+
+1. Run automated simulations.
+2. Adjust market allowance.
+3. Adjust tool costs.
+4. Adjust damage probabilities.
+5. Adjust market profit targets.
+6. Adjust specimen values.
+7. Adjust penalty amounts.
+8. Improve feedback and animations.
+9. Test saveload.
+10. Fix gameplay exploits.
+
+Acceptance criteria
+
+- The first market is challenging but achievable.
+- No single tool dominates every situation.
+- Destructive tools remain strategically useful.
+- Nondestructive upgrades offer meaningful value.
+- Different strategies can succeed.
+- The player understands why a transaction succeeded or failed.
+
+---
+
+# 22. SIMULATION AND BALANCING REQUIREMENTS
+
+The game has a probability and economy component, so manual playtesting alone is insufficient.
+
+Create a headless simulation mode.
+
+It should simulate many runs without rendering UI.
+
+Target 10,000 simulated runs per balancing configuration.
+
+Track
+
+- Market completion rate.
+- Average cash at market end.
+- Average number of specimens acquired.
+- Average examinations per specimen.
+- Correct classification rate.
+- Incorrect certification rate.
+- Incorrect rejection rate.
+- Average damage per specimen.
+- Average real specimen value lost to damage.
+- Average profit per run.
+- Run failure rate.
+- Auction profitability.
+- Equipment upgrade impact.
+- Perk selection frequency.
+
+Compare strategies
+
+1. Always use destructive tools.
+2. Avoid destructive tools whenever possible.
+3. Examine every specimen as much as possible.
+4. Use minimal examination and guess.
+5. Focus on free samples.
+6. Focus on auctions.
+7. Save money for nondestructive upgrades.
+
+The objective is not to make one strategy mathematically dominant.
+
+Different strategies should be viable.
+
+Use seeded random number generation so test results can be reproduced.
+
+The simulation should use the same gameplay logic as the actual game wherever possible.
+
+Do not create a separate simplified economy model that behaves differently from the game.
+
+---
+
+# 23. POTENTIAL IMPROVEMENTS AND FUTURE FEATURES
+
+The following ideas are part of the long-term product direction, not MVP requirements.
+
+The architecture should make them possible without requiring a complete rewrite.
+
+## 23.1 Advanced auction system
+
+Possible additions
+
+- Multiple sellers.
+- Seller reputation.
+- Seller honesty.
+- Bidding.
+- Auction time limits.
+- Hidden reserve prices.
+- Bulk specimen lots.
+- Suspiciously cheap deals.
+- Competing buyers.
+- Auction-specific perks.
+
+## 23.2 More complex markets
+
+Add
+
+- Specialized mineral markets.
+- International collectors.
+- Museum contracts.
+- Corporate buyers.
+- Black-market dealers.
+- Rare specimen exhibitions.
+
+Each market can have distinct rules and modifiers.
+
+## 23.3 Customer requests and contracts
+
+Customers may request
+
+- A genuine quartz specimen.
+- A rare meteorite.
+- A specimen above a certain value.
+- A particular mineral family.
+- A set of related specimens.
+
+Contracts can provide bonuses for accurate identification and delivery.
+
+## 23.4 Collection and museum
+
+Introduce a permanent collection.
+
+Players can discover and archive
+
+- Common minerals.
+- Rare minerals.
+- Fake materials.
+- Unusual specimens.
+- Legendary discoveries.
+
+Collection milestones can award research, reputation, and permanent bonuses.
+
+## 23.5 Specimen history and provenance
+
+Advanced specimens may have a history.
+
+Examples
+
+- Found in an abandoned mine.
+- Recovered from a collector's estate.
+- Purchased from a suspicious tourist.
+- Allegedly discovered on Mars.
+- Certified by a questionable institution.
+
+Provenance can provide clues, but should not always be trustworthy.
+
+## 23.6 More advanced scientific tools
+
+Implement the remaining tool generations
+
+- Digital microscope.
+- Refractometer.
+- Density measurement station.
+- X-ray fluorescence.
+- Spectroscopy.
+- Automated mineral identification.
+- AI specimen analyzer.
+
+Advanced tools should still have limitations and costs.
+
+The goal is not to eliminate all uncertainty immediately.
+
+## 23.7 Tool calibration and maintenance
+
+Potential mechanics
+
+- Instruments require calibration.
+- Poor calibration creates misleading observations.
+- Upgrades improve reliability.
+- Maintenance costs money.
+- Certain perks reduce maintenance costs.
+
+This should only be added if it creates meaningful decisions rather than unnecessary chores.
+
+## 23.8 Real-time market pressure
+
+The current system uses action-based allowance.
+
+A future version could introduce a real-time countdown or customer queue.
+
+Do not implement a real-time timer in the MVP.
+
+## 23.9 Advanced Bayesian evidence engine
+
+Future improvements may include
+
+- Full Bayesian networks.
+- Joint likelihood distributions.
+- Material-family priors.
+- Market-specific prior probabilities.
+- Confidence calibration.
+- Evidence dependencies.
+- Player-specific knowledge bonuses.
+
+The player should continue seeing qualitative clues rather than exact percentages unless a specific late-game upgrade intentionally reveals numerical analysis.
+
+## 23.10 Research and progression expansion
+
+Add
+
+- Larger branching research tree.
+- Research projects requiring multiple markets.
+- Unlockable laboratories.
+- Permanent business facilities.
+- Specialized research builds.
+- Experimental tools.
+- Prestige progression.
+
+## 23.11 Prestige and new game progression
+
+Possible late-game system
+
+After completing a major business milestone, the player can restart their business with a permanent prestige bonus.
+
+Prestige could unlock
+
+- New specimen pools.
+- New starting tools.
+- New market modifiers.
+- New research branches.
+- New difficulty modes.
+
+Do not implement until the normal progression loop is fun.
+
+## 23.12 More roguelite content
+
+Add
+
+- More perks.
+- Perk synergies.
+- Perk rarity upgrades.
+- Market-specific perk pools.
+- Riskreward challenge modifiers.
+- Special market events.
+- Boss specimens.
+
+## 23.13 Achievements and challenges
+
+Potential achievements
+
+- Certified Fool incorrectly certify several fakes.
+- Rock Bottom lose money on every specimen in a market.
+- Gentle Hands complete a market without damaging a specimen.
+- Demolition Expert destroy multiple specimens.
+- Fake It Till You Make It complete a market with a low identification accuracy.
+- Geological Genius complete a market with perfect classifications.
+
+## 23.14 Procedural content
+
+Future systems can generate
+
+- Specimen appearance variations.
+- Seller descriptions.
+- Auction listings.
+- Customer requests.
+- Market events.
+- Specimen backstories.
+
+Generated content must remain consistent with the underlying specimen data.
+
+A fake specimen must not generate a clue that claims it has a physically impossible real mineral structure unless the clue is intentionally a misleading seller claim.
+
+## 23.15 Accessibility and quality-of-life
+
+Potential improvements
+
+- Adjustable text size.
+- Colorblind-friendly clue indicators.
+- Reduced animation mode.
+- Sound and music controls.
+- Tooltips.
+- Optional tutorial.
+- Save backup.
+- Remappable controls.
+- Keyboard navigation.
+
+---
+
+# 24. GAMEPLAY BALANCE PRINCIPLES
+
+The following principles should guide all balancing decisions.
+
+1. Information should have a cost.
+2. Damage should have a consequence.
+3. Nondestructive equipment should offer a meaningful advantage.
+4. Destructive equipment must remain useful after upgrades.
+5. The player should occasionally be rewarded for taking a calculated risk.
+6. A bad decision should be understandable, not arbitrary.
+7. Market progression should increase strategic complexity.
+8. No early tool should reliably solve every specimen.
+9. Rare specimens should create excitement without making the economy unstable.
+10. The player should have a viable recovery path after a few mistakes.
+11. Permanent progression should make future runs feel different.
+12. Temporary perks should create distinct strategies.
+13. The player should never need to guess randomly because the evidence system is broken.
+14. Hidden probabilities must be consistent with generated specimen data.
+15. All economy transactions must be traceable.
+
+---
+
+# 25. TESTING REQUIREMENTS
+
+Implement unit tests for the main gameplay systems.
+
+## Specimen tests
+
+- Real specimen generation.
+- Fake specimen generation.
+- Valid material properties.
+- Unique instance IDs.
+- Identity persistence.
+- Valid condition range.
+
+## Examination tests
+
+- Correct tool property mapping.
+- Correct allowance cost.
+- Correct cash cost.
+- Evidence generated from actual properties.
+- Correlated evidence handling.
+- Invalid tool usage rejected.
+- Repeated test behaviour handled correctly.
+
+## Damage tests
+
+- Damage probability behaves statistically as configured.
+- Nondestructive tools do not damage.
+- Condition remains between 0 and 1.
+- Destroyed specimens cannot be sold normally.
+- Damage never changes identity.
+
+## Economy tests
+
+- Correct real specimen payout.
+- Correct fake specimen scrap payout.
+- Incorrect certification penalty.
+- Incorrect rejection payout.
+- Examination cost deduction.
+- Auction purchase deduction.
+- Market profit calculation.
+
+## Market tests
+
+- Market begins with correct resources.
+- Allowance is consumed correctly.
+- Market completes at target.
+- Market fails when allowance is exhausted below target.
+- Voluntary exit works.
+- No duplicate market completion.
+
+## Progression tests
+
+- Tool unlock persists.
+- Research persists.
+- Perks reset correctly.
+- Permanent upgrades are not lost on run failure.
+
+---
+
+# 26. SECURITY AND INFORMATION INTEGRITY
+
+This is a single-player game, but hidden information still needs careful separation.
+
+The UI must not receive unnecessary hidden specimen data.
+
+For example, the examination panel should receive
+
+- Specimen appearance.
+- Public metadata.
+- Examination results.
+- Visible condition information.
+
+It should not receive the true identity merely to decide what text to display.
+
+The reveal system can access hidden identity only after classification.
+
+The probability engine may access hidden material properties internally, but the player-facing UI should receive only clues and approved information.
+
+Use a clear interface between hidden domain data and visible presentation data.
+
+This avoids accidental information leaks through debugging, tooltips, or UI logic.
+
+---
+
+# 27. DEVELOPMENT GUIDELINES FOR CLAUDE
+
+You are the lead implementation agent for this project.
+
+Your responsibility is to implement the game according to this document while maintaining a clean, extensible Godot 4.7 project.
+
+Follow these rules
+
+### Rule 1 Work incrementally
+
+Implement one phase at a time.
+
+Do not generate the entire project in a single response or attempt to implement every future feature immediately.
+
+### Rule 2 Make the project runnable after each phase
+
+After every major milestone
+
+- Run the project.
+- Check for parser errors.
+- Check for runtime errors.
+- Test the implemented gameplay.
+- Fix errors before proceeding.
+
+### Rule 3 Do not invent conflicting mechanics
+
+When a mechanic is not fully specified, use the simplest implementation that preserves the design pillars.
+
+Document assumptions.
+
+Do not silently change locked design decisions.
+
+### Rule 4 Keep game logic independent of UI
+
+The examination system must work in tests without a scene.
+
+The economy must work without a UI.
+
+Specimen generation must work without a UI.
+
+Use the UI only to display information and send player actions.
+
+### Rule 5 Use data-driven configuration
+
+Do not hardcode all tools, specimens, markets, perks, and research upgrades in gameplay scripts.
+
+Create reusable definitions.
+
+### Rule 6 Add tests
+
+Every important gameplay system must have tests.
+
+A feature is not complete merely because it appears to work visually.
+
+### Rule 7 Do not overengineer the MVP
+
+Design extensibly, but implement only the first playable version.
+
+Do not implement multiplayer, online systems, complex auctions, or late-game technology before the core loop is validated.
+
+### Rule 8 Preserve hidden information
+
+Never display true specimen identity or exact posterior probabilities during normal examination.
+
+Only reveal identity after classification.
+
+### Rule 9 Maintain a development log
+
+Create
+
+- `README.md`
+- `IMPLEMENTATION_PLAN.md`
+- `CHANGELOG.md`
+- `BALANCING_NOTES.md`
+
+Update these as development progresses.
+
+### Rule 10 Report completion clearly
+
+At the end of each phase, report
+
+- What was implemented.
+- Which files were created or changed.
+- Which tests were run.
+- Whether the project runs.
+- Known issues.
+- What remains for the next phase.
+
+---
+
+# 28. DEFINITION OF DONE MVP
+
+The MVP is complete when the player can
+
+1. Start a new run.
+2. Enter the first market.
+3. Acquire a free specimen.
+4. Purchase an auction specimen.
+5. Examine a specimen using available tools.
+6. Receive qualitative clues.
+7. Damage specimens through destructive testing.
+8. Observe condition and value changes.
+9. Decide ROCK or FAKE.
+10. See the actual identity revealed.
+11. Receive money or incur a penalty.
+12. Gain reputation and research.
+13. Purchase a permanent tool upgrade.
+14. Unlock and use a nondestructive tool.
+15. Complete the market target.
+16. Select a temporary perk.
+17. Fail a run if the market cannot be completed.
+18. Start another run with permanent upgrades retained.
+19. Save and load permanent progression.
+20. Complete the entire loop without using debug controls.
+
+The game should also pass the core automated tests and basic simulation checks.
+
+---
+
+# 29. FINAL PRODUCT VISION
+
+Rock or Fake should feel like a strange combination of
+
+- A rock appraisal simulator.
+- A small business management game.
+- A probability puzzle.
+- A roguelite upgrade system.
+- An absurd laboratory management experience.
+
+The player's journey should be memorable.
+
+At the beginning, the player is a reckless amateur with a screwdriver and a hammer.
+
+They scratch, scrape, smash, and occasionally ruin valuable specimens.
+
+As the business grows, they acquire proper equipment, learn to interpret evidence, discover unusual minerals, and develop a specialized appraisal strategy.
+
+Eventually, they operate a ridiculous geological laboratory with advanced scanners and a reputation that attracts collectors from around the world.
+
+But even then, a suspicious-looking pebble might still fool them.
+
+The central experience should always be this
+
+A mysterious specimen arrives. You do not know what it is. You have limited resources. You can investigate, take a risk, or trust your instincts. You make a decision. Then the truth is revealed.
+
+That moment of uncertainty followed by a satisfying reveal is the heart of Rock or Fake.
+
+---
+
+# 30. FIRST TASK FOR THE IMPLEMENTATION AGENT
+
+Do not begin by implementing all the features.
+
+Start with Phase 1 Project Foundation.
+
+Before writing code
+
+1. Review this entire GDD.
+2. Summarize the architecture you intend to implement.
+3. Identify any technical ambiguities or contradictions.
+4. Propose the initial data schemas.
+5. List the exact files you plan to create.
+6. Confirm the Godot 4.7 project structure.
+
+Then implement the foundation.
+
+Once the foundation is runnable and tested, continue to Phase 2.
+
+The first playable milestone should be a single specimen appearing on a table, with a hidden identity, a working examination tool, a generated clue, and a functioning ROCK  FAKE decision.
+
+Build toward the complete MVP from that foundation.
+
+Priority A small, fully functional gameplay loop is more valuable than a large collection of unfinished systems.

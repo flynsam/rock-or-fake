@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/dark_metallic_lump.tres" id="1_fgidp"]
+[ext_resource type="Resource" path="res://resources/materials/hematite.tres" id="2_faxt8"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_4dv3a"]
+
+[resource]
+script = ExtResource("3_4dv3a")
+id = &"real_hematite_lump"
+display_name = "Hematite Lump"
+material = ExtResource("2_faxt8")
+appearance = ExtResource("1_fgidp")
+base_value = 110
+rarity = 1
+generation_weight = 8.0
+description = "Genuine hematite."
+tags = PackedStringArray()

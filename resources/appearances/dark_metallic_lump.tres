@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AppearanceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/appearance_definition.gd" id="1_x8crk"]
+
+[resource]
+script = ExtResource("1_x8crk")
+id = &"dark_metallic_lump"
+public_name = "Dark metallic lump"
+public_description = "A grey-black lump with a dull metallic sheen."
+visual_variants = PackedStringArray("dark_lump_a", "dark_lump_b")

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PropertyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_definition.gd" id="1_6cumg"]
+
+[resource]
+script = ExtResource("1_6cumg")
+id = &"hardness"
+display_name = "Hardness"
+evidence_group = &"surface_hardness"
+unit = "Mohs"
+min_value = 1.0
+max_value = 10.0
+categories = PackedStringArray()

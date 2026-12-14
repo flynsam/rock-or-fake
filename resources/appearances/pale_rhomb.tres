@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AppearanceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/appearance_definition.gd" id="1_wfo0o"]
+
+[resource]
+script = ExtResource("1_wfo0o")
+id = &"pale_rhomb"
+public_name = "Pale rhombic crystal"
+public_description = "A milky, slanted block of crystal."
+visual_variants = PackedStringArray("pale_rhomb_a", "pale_rhomb_b")

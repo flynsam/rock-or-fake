@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_definition.gd" id="1_yaprw"]
+
+[resource]
+script = ExtResource("1_yaprw")
+id = &"surface_coating"
+display_name = "Surface coating"
+kind = 2
+evidence_group = &"surface_coating"
+categories = PackedStringArray("NONE", "PAINT", "RESIN_GLAZE")

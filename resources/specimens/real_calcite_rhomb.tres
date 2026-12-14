@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/pale_rhomb.tres" id="1_38o42"]
+[ext_resource type="Resource" path="res://resources/materials/calcite.tres" id="2_jkpig"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_o7wo8"]
+
+[resource]
+script = ExtResource("3_o7wo8")
+id = &"real_calcite_rhomb"
+display_name = "Calcite Rhomb"
+material = ExtResource("2_jkpig")
+appearance = ExtResource("1_38o42")
+base_value = 70
+generation_weight = 12.0
+description = "A genuine calcite rhomb."
+tags = PackedStringArray()

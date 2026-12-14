@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_spec.gd" id="1_inyti"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="2_1w3d4"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="3_exo8p"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_lbi33"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="5_8uyux"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="6_i2fhd"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="7_w11ji"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="8_vo476"]
+[ext_resource type="Script" path="res://scripts/data/material_definition.gd" id="9_pmivp"]
+
+[sub_resource type="Resource" id="Resource_rlrq5"]
+script = ExtResource("1_inyti")
+property = ExtResource("2_1w3d4")
+number_min = 5.5
+number_max = 5.5
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_q5m31"]
+script = ExtResource("1_inyti")
+property = ExtResource("3_exo8p")
+number_min = 2.4
+number_max = 2.6
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_ytd15"]
+script = ExtResource("1_inyti")
+property = ExtResource("4_lbi33")
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_i541p"]
+script = ExtResource("1_inyti")
+property = ExtResource("5_8uyux")
+categories = PackedStringArray("NONE", "WEAK")
+weights = PackedFloat32Array(0.6, 0.4)
+
+[sub_resource type="Resource" id="Resource_opnvm"]
+script = ExtResource("1_inyti")
+property = ExtResource("6_i2fhd")
+categories = PackedStringArray("GLASSY", "CRYSTALLINE")
+weights = PackedFloat32Array(0.5, 0.5)
+
+[sub_resource type="Resource" id="Resource_f7avc"]
+script = ExtResource("1_inyti")
+property = ExtResource("7_w11ji")
+categories = PackedStringArray("PAINT", "NONE")
+weights = PackedFloat32Array(0.7, 0.3)
+
+[sub_resource type="Resource" id="Resource_ivi14"]
+script = ExtResource("1_inyti")
+property = ExtResource("8_vo476")
+categories = PackedStringArray("CONCHOIDAL")
+weights = PackedFloat32Array(1)
+
+[resource]
+script = ExtResource("9_pmivp")
+id = &"painted_glass"
+display_name = "Painted glass"
+identity = 1
+family = &"glass"
+properties = Array[ExtResource("1_inyti")]([SubResource("Resource_rlrq5"), SubResource("Resource_q5m31"), SubResource("Resource_ytd15"), SubResource("Resource_i541p"), SubResource("Resource_opnvm"), SubResource("Resource_f7avc"), SubResource("Resource_ivi14")])
+fragility = 1.4
+severity_multiplier = 1.2
+reveal_flavor = "A bottle with ambitions."
+tags = PackedStringArray()

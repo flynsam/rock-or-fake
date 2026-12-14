@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AppearanceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/appearance_definition.gd" id="1_fkvoc"]
+
+[resource]
+script = ExtResource("1_fkvoc")
+id = &"clear_crystal_cluster"
+public_name = "Clear crystal cluster"
+public_description = "A cluster of transparent, pointy crystals. Sparkly. Suspiciously sparkly?"
+visual_variants = PackedStringArray("clear_crystal_a", "clear_crystal_b", "clear_crystal_c")

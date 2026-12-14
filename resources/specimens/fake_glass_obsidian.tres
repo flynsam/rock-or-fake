@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/black_glassy_chunk.tres" id="1_7h1ao"]
+[ext_resource type="Resource" path="res://resources/materials/painted_glass.tres" id="2_oh8do"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_83pjh"]
+
+[resource]
+script = ExtResource("3_83pjh")
+id = &"fake_glass_obsidian"
+display_name = "Bottle-Bottom Obsidian"
+material = ExtResource("2_oh8do")
+appearance = ExtResource("1_7h1ao")
+base_value = 80
+scrap_value = 6
+rarity = 1
+generation_weight = 5.0
+description = "A painted-black glass offcut."
+tags = PackedStringArray()

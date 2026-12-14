@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/golden_nugget.tres" id="1_6a5y4"]
+[ext_resource type="Resource" path="res://resources/materials/pyrite.tres" id="2_67ptg"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_mxu04"]
+
+[resource]
+script = ExtResource("3_mxu04")
+id = &"real_pyrite_nugget"
+display_name = "Pyrite Nugget"
+material = ExtResource("2_67ptg")
+appearance = ExtResource("1_6a5y4")
+base_value = 90
+generation_weight = 15.0
+description = "Genuine pyrite, cubic and proud."
+tags = PackedStringArray()

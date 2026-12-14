@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_definition.gd" id="1_ari2j"]
+
+[resource]
+script = ExtResource("1_ari2j")
+id = &"texture"
+display_name = "Surface texture"
+kind = 2
+evidence_group = &"surface_texture"
+categories = PackedStringArray("CRYSTALLINE", "GLASSY", "GRANULAR", "METALLIC", "MOLDED")

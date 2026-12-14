@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_8rcqo"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_wsx45"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_3vpcr"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="4_0m8h5"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="5_e8hia"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="6_0m8h5"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="7_e8hia"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="8_nw5o1"]
+
+[sub_resource type="Resource" id="Resource_nw5o1"]
+script = ExtResource("1_8rcqo")
+
+[sub_resource type="Resource" id="Resource_wgvho"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_tex_crystal"
+text = "Sharp, flat crystal faces under the lens."
+match_value = "CRYSTALLINE"
+
+[sub_resource type="Resource" id="Resource_wfq3u"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_tex_glassy"
+text = "A smooth, glassy surface with no grain."
+match_value = "GLASSY"
+
+[sub_resource type="Resource" id="Resource_qabor"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_tex_grainy"
+text = "A grainy, speckled surface."
+match_value = "GRANULAR"
+
+[sub_resource type="Resource" id="Resource_63gp8"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_tex_metal"
+text = "A bright metallic lustre."
+match_value = "METALLIC"
+
+[sub_resource type="Resource" id="Resource_4vymm"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_tex_molded"
+text = "Faint seam lines, like the edge of a mould."
+match_value = "MOLDED"
+
+[sub_resource type="Resource" id="Resource_7mal2"]
+script = ExtResource("2_wsx45")
+property = ExtResource("4_0m8h5")
+clue_bins = Array[ExtResource("3_3vpcr")]([SubResource("Resource_wgvho"), SubResource("Resource_wfq3u"), SubResource("Resource_qabor"), SubResource("Resource_63gp8"), SubResource("Resource_4vymm")])
+
+[sub_resource type="Resource" id="Resource_0m8h5"]
+script = ExtResource("7_e8hia")
+amount = 0.08
+
+[sub_resource type="Resource" id="Resource_e8hia"]
+script = ExtResource("7_e8hia")
+kind = 1
+amount = 0.1
+
+[sub_resource type="Resource" id="Resource_dv2pj"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_coat_none"
+text = "Under the loupe: no paint or glaze, just bare surface."
+match_value = "NONE"
+
+[sub_resource type="Resource" id="Resource_db28q"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_coat_paint"
+text = "Under the loupe: paint pooled in the tiny cracks."
+match_value = "PAINT"
+
+[sub_resource type="Resource" id="Resource_5s2om"]
+script = ExtResource("3_3vpcr")
+clue_id = &"mag_coat_glaze"
+text = "Under the loupe: a thin glossy glaze over everything."
+match_value = "RESIN_GLAZE"
+
+[sub_resource type="Resource" id="Resource_3j1af"]
+script = ExtResource("2_wsx45")
+property = ExtResource("8_nw5o1")
+clue_bins = Array[ExtResource("3_3vpcr")]([SubResource("Resource_dv2pj"), SubResource("Resource_db28q"), SubResource("Resource_5s2om")])
+
+[sub_resource type="Resource" id="Resource_5d1oe"]
+script = ExtResource("7_e8hia")
+kind = 8
+scales_with_level = false
+from_level = 2
+measurement = SubResource("Resource_3j1af")
+milestone_text = "New reading: surface coating, without damage"
+
+[sub_resource type="Resource" id="Resource_atbr3"]
+script = ExtResource("6_0m8h5")
+id = &"magnifier_mastery"
+display_name = "Magnifier Mastery"
+description = "Quicker looks, and a jeweller's loupe for coatings."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("7_e8hia")]([SubResource("Resource_0m8h5"), SubResource("Resource_e8hia"), SubResource("Resource_5d1oe")])
+
+[resource]
+script = ExtResource("5_e8hia")
+id = &"magnifier"
+display_name = "Magnifying Glass"
+generation = 2
+description = "Look closely at surface texture and manufacturing marks. Touches nothing."
+research_cost = 30
+copy_price = 20
+uses_per_copy = 20
+measurements = Array[ExtResource("2_wsx45")]([SubResource("Resource_7mal2")])
+damage = SubResource("Resource_nw5o1")
+upgrades = Array[ExtResource("6_0m8h5")]([SubResource("Resource_atbr3")])

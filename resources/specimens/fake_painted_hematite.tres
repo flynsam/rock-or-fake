@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/dark_metallic_lump.tres" id="1_t0yqh"]
+[ext_resource type="Resource" path="res://resources/materials/painted_stone.tres" id="2_f6ecc"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_i3rri"]
+
+[resource]
+script = ExtResource("3_i3rri")
+id = &"fake_painted_hematite"
+display_name = "Graphite-Rubbed Pebble"
+material = ExtResource("2_f6ecc")
+appearance = ExtResource("1_t0yqh")
+base_value = 110
+scrap_value = 4
+generation_weight = 8.0
+description = "A pebble polished with pencil lead."
+tags = PackedStringArray()

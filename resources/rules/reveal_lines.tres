@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RevealLines" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/reveal_lines.gd" id="1_lines"]
+
+[resource]
+script = ExtResource("1_lines")
+correct_rock = PackedStringArray("Genuine {name}! It sparkles smugly as the coins roll in.", "Certified {name}. A collector weeps with joy and pays in full.", "Proper {material}. Your screwdriver hand trembles with pride.")
+correct_fake = PackedStringArray("Called it. The '{name}' was {material}. Into the scrap bin it goes.", "Fake confirmed: {material}. The seller has already left the building.", "{material}! You knew it. Your magnifying-glass senses were tingling.")
+false_certify = PackedStringArray("Uh oh. A customer is back, waving the '{name}'. It's {material}. Refund plus fine.", "The buyer bit it. It squeaked. It was {material}.", "Your certificate now hangs in a museum of fakes. It was {material}.")
+false_reject = PackedStringArray("You tossed a genuine {name}. Somewhere, a geologist screams.", "That was real {material}. It's in a collector's cabinet now. Not yours.", "Rejected... a genuine {name}. The rock forgives you. Your wallet doesn't.")

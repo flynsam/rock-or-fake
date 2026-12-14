@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AppearanceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/appearance_definition.gd" id="1_qflnk"]
+
+[resource]
+script = ExtResource("1_qflnk")
+id = &"golden_nugget"
+public_name = "Shiny golden nugget"
+public_description = "A lumpy golden thing with cube-ish faces."
+visual_variants = PackedStringArray("golden_nugget_a", "golden_nugget_b")

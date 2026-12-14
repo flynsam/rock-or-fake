@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_spec.gd" id="1_frc2v"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="2_cu5f5"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="3_081kj"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_qw2fh"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="5_5xnuy"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="6_42wrs"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="7_cknfv"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="8_wj4em"]
+[ext_resource type="Script" path="res://scripts/data/material_definition.gd" id="9_051mi"]
+
+[sub_resource type="Resource" id="Resource_dvop2"]
+script = ExtResource("1_frc2v")
+property = ExtResource("2_cu5f5")
+number_min = 5.5
+number_max = 6.5
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_hikiy"]
+script = ExtResource("1_frc2v")
+property = ExtResource("3_081kj")
+number_min = 5.0
+number_max = 5.3
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_c0yt6"]
+script = ExtResource("1_frc2v")
+property = ExtResource("4_qw2fh")
+bool_value = true
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_3htsx"]
+script = ExtResource("1_frc2v")
+property = ExtResource("5_5xnuy")
+categories = PackedStringArray("NONE")
+weights = PackedFloat32Array(1)
+
+[sub_resource type="Resource" id="Resource_esuk3"]
+script = ExtResource("1_frc2v")
+property = ExtResource("6_42wrs")
+categories = PackedStringArray("METALLIC", "GRANULAR")
+weights = PackedFloat32Array(0.7, 0.3)
+
+[sub_resource type="Resource" id="Resource_3mpxb"]
+script = ExtResource("1_frc2v")
+property = ExtResource("7_cknfv")
+categories = PackedStringArray("NONE")
+weights = PackedFloat32Array(1)
+
+[sub_resource type="Resource" id="Resource_nvjwq"]
+script = ExtResource("1_frc2v")
+property = ExtResource("8_wj4em")
+categories = PackedStringArray("NATURAL_CRYSTAL", "STONE_GRAIN")
+weights = PackedFloat32Array(0.6, 0.4)
+
+[resource]
+script = ExtResource("9_051mi")
+id = &"hematite"
+display_name = "Hematite"
+family = &"oxide"
+properties = Array[ExtResource("1_frc2v")]([SubResource("Resource_dvop2"), SubResource("Resource_hikiy"), SubResource("Resource_c0yt6"), SubResource("Resource_3htsx"), SubResource("Resource_esuk3"), SubResource("Resource_3mpxb"), SubResource("Resource_nvjwq")])
+fragility = 0.9
+reveal_flavor = "Iron oxide. Heavy, slightly magnetic, entirely legitimate."
+tags = PackedStringArray()

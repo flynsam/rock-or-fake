@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_definition.gd" id="1_phfag"]
+
+[resource]
+script = ExtResource("1_phfag")
+id = &"magnetic"
+display_name = "Magnetism"
+kind = 1
+evidence_group = &"magnetism"
+categories = PackedStringArray()

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/clear_crystal_cluster.tres" id="1_hqs1l"]
+[ext_resource type="Resource" path="res://resources/materials/painted_glass.tres" id="2_kr72b"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_nrn3k"]
+
+[resource]
+script = ExtResource("3_nrn3k")
+id = &"fake_glass_quartz"
+display_name = "Bottle-Glass 'Quartz'"
+material = ExtResource("2_kr72b")
+appearance = ExtResource("1_hqs1l")
+base_value = 150
+scrap_value = 8
+rarity = 1
+generation_weight = 6.0
+description = "Cut glass with a frosted paint job."
+tags = PackedStringArray()

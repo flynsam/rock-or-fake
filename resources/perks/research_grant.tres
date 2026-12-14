@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerkDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="1_c17cp"]
+[ext_resource type="Script" path="res://scripts/perks/perk_definition.gd" id="2_pphyp"]
+
+[sub_resource type="Resource" id="Resource_pgrx8"]
+script = ExtResource("1_c17cp")
+kind = 9
+amount = 5.0
+
+[resource]
+script = ExtResource("2_pphyp")
+id = &"research_grant"
+display_name = "Research Grant"
+description = "+5 allowance at the start of every market."
+rarity = 3
+playstyle = "Scientist"
+effects = Array[ExtResource("1_c17cp")]([SubResource("Resource_pgrx8")])

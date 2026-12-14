@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_definition.gd" id="1_pvcm3"]
+
+[resource]
+script = ExtResource("1_pvcm3")
+id = &"fluorescence"
+display_name = "UV fluorescence"
+kind = 2
+evidence_group = &"uv_response"
+categories = PackedStringArray("NONE", "WEAK", "STRONG")

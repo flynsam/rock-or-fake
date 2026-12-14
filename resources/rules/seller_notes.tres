@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SellerNotes" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/seller_notes.gd" id="1_notes"]
+
+[resource]
+script = ExtResource("1_notes")
+notes = PackedStringArray("\"100% genuine {claim}. My uncle said so.\"", "\"Found it in a cave. Or a garden centre. One of those.\"", "\"No returns. No questions. No eye contact.\"", "\"Certificate of authenticity available on request (it's a napkin).\"", "\"Priced to sell before my landlord sees it.\"", "\"It was like this when I found it.\"", "\"A serious {claim} for a serious collector.\"", "\"Freshly dusted. Very old. Probably.\"", "\"Smells exactly how a {claim} should smell.\"", "\"Retired geologist's collection. The geologist is fine.\"")

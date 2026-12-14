@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/clear_crystal_cluster.tres" id="1_r7pq7"]
+[ext_resource type="Resource" path="res://resources/materials/quartz.tres" id="2_o3i7n"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_7p14g"]
+
+[resource]
+script = ExtResource("3_7p14g")
+id = &"real_quartz_cluster"
+display_name = "Quartz Cluster"
+material = ExtResource("2_o3i7n")
+appearance = ExtResource("1_r7pq7")
+base_value = 120
+generation_weight = 20.0
+description = "A genuine quartz cluster."
+tags = PackedStringArray()

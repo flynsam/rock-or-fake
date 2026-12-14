@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/clear_crystal_cluster.tres" id="1_iwuwn"]
+[ext_resource type="Resource" path="res://resources/materials/plastic.tres" id="2_0yyts"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_sakjf"]
+
+[resource]
+script = ExtResource("3_sakjf")
+id = &"fake_plastic_quartz"
+display_name = "Budget Quartz"
+material = ExtResource("2_0yyts")
+appearance = ExtResource("1_iwuwn")
+base_value = 120
+scrap_value = 5
+generation_weight = 14.0
+description = "A plastic quartz cluster from a gift shop."
+tags = PackedStringArray()

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PerkDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="1_8hash"]
+[ext_resource type="Script" path="res://scripts/perks/perk_definition.gd" id="2_h7jha"]
+
+[sub_resource type="Resource" id="Resource_qol3h"]
+script = ExtResource("1_8hash")
+kind = 5
+amount = 0.0
+
+[sub_resource type="Resource" id="Resource_gvcww"]
+script = ExtResource("1_8hash")
+kind = 4
+amount = 1.3
+
+[resource]
+script = ExtResource("2_h7jha")
+id = &"demolition_discount"
+display_name = "Demolition Discount"
+description = "Destructive tools never wear out."
+downside = "Destructive tools are 30% more likely to damage."
+rarity = 1
+playstyle = "Destroyer"
+effects = Array[ExtResource("1_8hash")]([SubResource("Resource_qol3h"), SubResource("Resource_gvcww")])

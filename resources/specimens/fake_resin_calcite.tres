@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/pale_rhomb.tres" id="1_4df63"]
+[ext_resource type="Resource" path="res://resources/materials/resin.tres" id="2_gk1iq"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_wiy08"]
+
+[resource]
+script = ExtResource("3_wiy08")
+id = &"fake_resin_calcite"
+display_name = "Resin Rhomb"
+material = ExtResource("2_gk1iq")
+appearance = ExtResource("1_4df63")
+base_value = 70
+scrap_value = 3
+generation_weight = 12.0
+description = "A milky resin cast of a calcite crystal."
+tags = PackedStringArray()

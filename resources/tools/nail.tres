@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_dnuqq"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_t6jbc"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_lgd5p"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="4_hdu22"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="5_swllr"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="6_lgd5p"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="7_hdu22"]
+
+[sub_resource type="Resource" id="Resource_0qvem"]
+script = ExtResource("1_dnuqq")
+probability = 0.2
+real_severity = 0.1
+fake_severity = 0.1
+
+[sub_resource type="Resource" id="Resource_2rgyx"]
+script = ExtResource("3_lgd5p")
+clue_id = &"nail_hard_low"
+text = "The nail leaves a clear groove."
+max_value = 4.0
+
+[sub_resource type="Resource" id="Resource_1xgiu"]
+script = ExtResource("3_lgd5p")
+clue_id = &"nail_hard_high"
+text = "The nail can't mark it."
+max_value = 99.0
+
+[sub_resource type="Resource" id="Resource_ucllv"]
+script = ExtResource("2_t6jbc")
+property = ExtResource("4_hdu22")
+resolution = 1.0
+noise_sd = 0.8
+clue_bins = Array[ExtResource("3_lgd5p")]([SubResource("Resource_2rgyx"), SubResource("Resource_1xgiu")])
+
+[sub_resource type="Resource" id="Resource_lgd5p"]
+script = ExtResource("7_hdu22")
+kind = 3
+amount = 0.1
+property = ExtResource("4_hdu22")
+
+[sub_resource type="Resource" id="Resource_hdu22"]
+script = ExtResource("7_hdu22")
+amount = 0.06
+
+[sub_resource type="Resource" id="Resource_swllr"]
+script = ExtResource("7_hdu22")
+kind = 1
+amount = 0.08
+
+[sub_resource type="Resource" id="Resource_jgtmx"]
+script = ExtResource("3_lgd5p")
+clue_id = &"nail3_hard_low"
+text = "The nail leaves a clear groove."
+max_value = 3.5
+
+[sub_resource type="Resource" id="Resource_0didn"]
+script = ExtResource("3_lgd5p")
+clue_id = &"nail3_hard_mid"
+text = "The nail leaves a faint line."
+max_value = 4.5
+
+[sub_resource type="Resource" id="Resource_isxnb"]
+script = ExtResource("3_lgd5p")
+clue_id = &"nail3_hard_high"
+text = "The nail can't mark it."
+
+[sub_resource type="Resource" id="Resource_dgb7b"]
+script = ExtResource("2_t6jbc")
+property = ExtResource("4_hdu22")
+clue_bins = Array[ExtResource("3_lgd5p")]([SubResource("Resource_jgtmx"), SubResource("Resource_0didn"), SubResource("Resource_isxnb")])
+
+[sub_resource type="Resource" id="Resource_s33d3"]
+script = ExtResource("7_hdu22")
+kind = 7
+scales_with_level = false
+from_level = 3
+property = ExtResource("4_hdu22")
+measurement = SubResource("Resource_dgb7b")
+milestone_text = "A third hardness clue"
+
+[sub_resource type="Resource" id="Resource_hlrax"]
+script = ExtResource("6_lgd5p")
+id = &"nail_mastery"
+display_name = "Nail Mastery"
+description = "Steadier scratches, fewer wasted jabs, nails last longer."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("7_hdu22")]([SubResource("Resource_lgd5p"), SubResource("Resource_hdu22"), SubResource("Resource_swllr"), SubResource("Resource_s33d3")])
+
+[resource]
+script = ExtResource("5_swllr")
+id = &"nail"
+display_name = "Rusty Nail"
+description = "A cheap, rough hardness check. Gentler than the screwdriver, but less precise."
+copy_price = 6
+uses_per_copy = 8
+starts_owned = true
+measurements = Array[ExtResource("2_t6jbc")]([SubResource("Resource_ucllv")])
+damage = SubResource("Resource_0qvem")
+upgrades = Array[ExtResource("6_lgd5p")]([SubResource("Resource_hlrax")])

@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+*.tmp
+/android/
+/build/
+export_presets.cfg
+*.translation
+
+# Local install snapshots (zips of each phase)
+.snapshots/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/

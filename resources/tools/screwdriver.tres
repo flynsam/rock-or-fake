@@ -1,0 +1,188 @@
+[gd_resource type="Resource" script_class="ToolDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/damage_profile.gd" id="1_f6xut"]
+[ext_resource type="Script" path="res://scripts/data/tool_measurement.gd" id="2_iu4cq"]
+[ext_resource type="Script" path="res://scripts/data/clue_bin.gd" id="3_sssf4"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="4_l2t3f"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="5_yug3g"]
+[ext_resource type="Script" path="res://scripts/data/tool_definition.gd" id="6_rqnrp"]
+[ext_resource type="Script" path="res://scripts/upgrades/tool_attribute.gd" id="7_sssf4"]
+[ext_resource type="Script" path="res://scripts/upgrades/upgrade_effect.gd" id="8_l2t3f"]
+
+[sub_resource type="Resource" id="Resource_a2jwm"]
+script = ExtResource("1_f6xut")
+probability = 0.35
+real_severity = 0.2
+fake_severity = 0.2
+
+[sub_resource type="Resource" id="Resource_1igtq"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd_hard_low"
+text = "The screwdriver gouges it easily."
+max_value = 4.5
+
+[sub_resource type="Resource" id="Resource_huw4b"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd_hard_mid"
+text = "It takes a lot of effort to leave a faint scratch."
+max_value = 6.0
+
+[sub_resource type="Resource" id="Resource_0754u"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd_hard_high"
+text = "The screwdriver skids off without leaving a mark."
+max_value = 99.0
+
+[sub_resource type="Resource" id="Resource_v1r24"]
+script = ExtResource("2_iu4cq")
+property = ExtResource("4_l2t3f")
+resolution = 0.5
+noise_sd = 0.5
+clue_bins = Array[ExtResource("3_sssf4")]([SubResource("Resource_1igtq"), SubResource("Resource_huw4b"), SubResource("Resource_0754u")])
+
+[sub_resource type="Resource" id="Resource_t4dlk"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd_coating_none"
+text = "The surface underneath looks the same as the outside."
+match_value = "NONE"
+
+[sub_resource type="Resource" id="Resource_oky12"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd_coating_paint"
+text = "Flakes of coloured paint come away."
+match_value = "PAINT"
+
+[sub_resource type="Resource" id="Resource_2tvyj"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd_coating_glaze"
+text = "A thin glossy skin peels back."
+match_value = "RESIN_GLAZE"
+
+[sub_resource type="Resource" id="Resource_ft31h"]
+script = ExtResource("2_iu4cq")
+property = ExtResource("5_yug3g")
+requires_damage = true
+clue_bins = Array[ExtResource("3_sssf4")]([SubResource("Resource_t4dlk"), SubResource("Resource_oky12"), SubResource("Resource_2tvyj")])
+
+[sub_resource type="Resource" id="Resource_sssf4"]
+script = ExtResource("8_l2t3f")
+kind = 3
+amount = 0.1
+property = ExtResource("4_l2t3f")
+
+[sub_resource type="Resource" id="Resource_l2t3f"]
+script = ExtResource("8_l2t3f")
+kind = 4
+amount = 0.08
+
+[sub_resource type="Resource" id="Resource_yug3g"]
+script = ExtResource("8_l2t3f")
+amount = 0.05
+
+[sub_resource type="Resource" id="Resource_27n5g"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd4_hard_soft"
+text = "The screwdriver gouges it easily."
+max_value = 3.25
+
+[sub_resource type="Resource" id="Resource_yhnvl"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd4_hard_medium"
+text = "It scratches under steady pressure."
+max_value = 4.75
+
+[sub_resource type="Resource" id="Resource_4eys2"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd4_hard_firm"
+text = "It takes a lot of effort to leave a faint scratch."
+max_value = 5.75
+
+[sub_resource type="Resource" id="Resource_btxef"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd4_hard_very"
+text = "The screwdriver skids off without leaving a mark."
+
+[sub_resource type="Resource" id="Resource_drjcp"]
+script = ExtResource("2_iu4cq")
+property = ExtResource("4_l2t3f")
+clue_bins = Array[ExtResource("3_sssf4")]([SubResource("Resource_27n5g"), SubResource("Resource_yhnvl"), SubResource("Resource_4eys2"), SubResource("Resource_btxef")])
+
+[sub_resource type="Resource" id="Resource_8ke8n"]
+script = ExtResource("8_l2t3f")
+kind = 7
+scales_with_level = false
+from_level = 3
+property = ExtResource("4_l2t3f")
+measurement = SubResource("Resource_drjcp")
+milestone_text = "Hardness readout: 4 clues"
+
+[sub_resource type="Resource" id="Resource_rqnrp"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd5_hard_butter"
+text = "The tip sinks in like it's cutting cheese."
+max_value = 2.75
+
+[sub_resource type="Resource" id="Resource_2omao"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd5_hard_soft"
+text = "The screwdriver gouges it easily."
+max_value = 3.25
+
+[sub_resource type="Resource" id="Resource_ot4u1"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd5_hard_medium"
+text = "It scratches under steady pressure."
+max_value = 4.75
+
+[sub_resource type="Resource" id="Resource_oas7w"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd5_hard_firm"
+text = "It takes a lot of effort to leave a faint scratch."
+max_value = 5.75
+
+[sub_resource type="Resource" id="Resource_fy0am"]
+script = ExtResource("3_sssf4")
+clue_id = &"sd5_hard_very"
+text = "The screwdriver skids off without leaving a mark."
+
+[sub_resource type="Resource" id="Resource_itng5"]
+script = ExtResource("2_iu4cq")
+property = ExtResource("4_l2t3f")
+clue_bins = Array[ExtResource("3_sssf4")]([SubResource("Resource_rqnrp"), SubResource("Resource_2omao"), SubResource("Resource_ot4u1"), SubResource("Resource_oas7w"), SubResource("Resource_fy0am")])
+
+[sub_resource type="Resource" id="Resource_nvg2j"]
+script = ExtResource("8_l2t3f")
+kind = 7
+scales_with_level = false
+from_level = 5
+property = ExtResource("4_l2t3f")
+measurement = SubResource("Resource_itng5")
+milestone_text = "Hardness readout: 5 clues"
+
+[sub_resource type="Resource" id="Resource_j7sbh"]
+script = ExtResource("8_l2t3f")
+kind = 6
+amount = 0.3
+scales_with_level = false
+from_level = 5
+milestone_text = "30% chance to check under the surface without damage"
+
+[sub_resource type="Resource" id="Resource_pgmm0"]
+script = ExtResource("7_sssf4")
+id = &"screwdriver_mastery"
+display_name = "Screwdriver Mastery"
+description = "Steadier hardness readings and a lighter touch."
+base_cost = 8
+cost_growth = 1.6
+effects = Array[ExtResource("8_l2t3f")]([SubResource("Resource_sssf4"), SubResource("Resource_l2t3f"), SubResource("Resource_yug3g"), SubResource("Resource_8ke8n"), SubResource("Resource_nvg2j"), SubResource("Resource_j7sbh")])
+
+[resource]
+script = ExtResource("6_rqnrp")
+id = &"screwdriver"
+display_name = "Suspicious Screwdriver"
+description = "Scratches the surface to test hardness. Might reveal what's underneath. Might also ruin it."
+copy_price = 15
+starts_owned = true
+measurements = Array[ExtResource("2_iu4cq")]([SubResource("Resource_v1r24"), SubResource("Resource_ft31h")])
+damage = SubResource("Resource_a2jwm")
+upgrades = Array[ExtResource("7_sssf4")]([SubResource("Resource_pgmm0")])

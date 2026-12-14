@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/black_glassy_chunk.tres" id="1_n0r0n"]
+[ext_resource type="Resource" path="res://resources/materials/resin.tres" id="2_3yd0e"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_2kcrh"]
+
+[resource]
+script = ExtResource("3_2kcrh")
+id = &"fake_resin_obsidian"
+display_name = "Resin 'Obsidian'"
+material = ExtResource("2_3yd0e")
+appearance = ExtResource("1_n0r0n")
+base_value = 80
+scrap_value = 4
+generation_weight = 10.0
+description = "Black-dyed epoxy shards."
+tags = PackedStringArray()

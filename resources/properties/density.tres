@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PropertyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_definition.gd" id="1_kxmrj"]
+
+[resource]
+script = ExtResource("1_kxmrj")
+id = &"density"
+display_name = "Density"
+evidence_group = &"mass_density"
+unit = "g/cm³"
+min_value = 0.3
+max_value = 8.0
+categories = PackedStringArray()

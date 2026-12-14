@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_spec.gd" id="1_6cfvh"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="2_r3h55"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="3_laysr"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_cl74b"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="5_djebc"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="6_racvk"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="7_2ryl2"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="8_5st24"]
+[ext_resource type="Script" path="res://scripts/data/material_definition.gd" id="9_a446p"]
+
+[sub_resource type="Resource" id="Resource_mc71s"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("2_r3h55")
+number_min = 2.0
+number_max = 3.0
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_tppfa"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("3_laysr")
+number_min = 1.1
+number_max = 1.3
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_0ptm8"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("4_cl74b")
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_w2tj8"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("5_djebc")
+categories = PackedStringArray("NONE", "WEAK", "STRONG")
+weights = PackedFloat32Array(0.5, 0.3, 0.2)
+
+[sub_resource type="Resource" id="Resource_16xxh"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("6_racvk")
+categories = PackedStringArray("MOLDED", "CRYSTALLINE")
+weights = PackedFloat32Array(0.6, 0.4)
+
+[sub_resource type="Resource" id="Resource_8jkci"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("7_2ryl2")
+categories = PackedStringArray("NONE", "PAINT")
+weights = PackedFloat32Array(0.6, 0.4)
+
+[sub_resource type="Resource" id="Resource_s32e6"]
+script = ExtResource("1_6cfvh")
+property = ExtResource("8_5st24")
+categories = PackedStringArray("POLYMER")
+weights = PackedFloat32Array(1)
+
+[resource]
+script = ExtResource("9_a446p")
+id = &"plastic"
+display_name = "Plastic"
+identity = 1
+family = &"polymer"
+properties = Array[ExtResource("1_6cfvh")]([SubResource("Resource_mc71s"), SubResource("Resource_tppfa"), SubResource("Resource_0ptm8"), SubResource("Resource_w2tj8"), SubResource("Resource_16xxh"), SubResource("Resource_8jkci"), SubResource("Resource_s32e6")])
+reveal_flavor = "Injection-moulded polystyrene. There is a tiny 'Made in' stamp on the bottom."
+tags = PackedStringArray()

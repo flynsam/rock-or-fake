@@ -1,0 +1,146 @@
+[gd_resource type="Resource" script_class="MarketDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weighted_entry.gd" id="1_qrmt8"]
+[ext_resource type="Resource" path="res://resources/specimens/real_quartz_cluster.tres" id="2_dimq1"]
+[ext_resource type="Resource" path="res://resources/specimens/real_pyrite_nugget.tres" id="3_cjt4q"]
+[ext_resource type="Resource" path="res://resources/specimens/real_obsidian_chunk.tres" id="4_37guy"]
+[ext_resource type="Resource" path="res://resources/specimens/real_calcite_rhomb.tres" id="5_s3knh"]
+[ext_resource type="Resource" path="res://resources/specimens/real_hematite_lump.tres" id="6_ivv3a"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_plastic_quartz.tres" id="7_vqwqm"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_glass_quartz.tres" id="8_q3mi8"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_painted_pyrite.tres" id="9_riav3"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_resin_obsidian.tres" id="10_wemkh"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_glass_obsidian.tres" id="11_3pnf8"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_resin_calcite.tres" id="12_avfib"]
+[ext_resource type="Resource" path="res://resources/specimens/fake_painted_hematite.tres" id="13_qienn"]
+[ext_resource type="Script" path="res://scripts/data/market_definition.gd" id="14_afv2u"]
+
+[sub_resource type="Resource" id="Resource_1qd0v"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("2_dimq1")
+
+weight = 3.0
+[sub_resource type="Resource" id="Resource_520d8"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("3_cjt4q")
+
+weight = 3.0
+[sub_resource type="Resource" id="Resource_7wblb"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("4_37guy")
+
+weight = 3.0
+[sub_resource type="Resource" id="Resource_trlrg"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("5_s3knh")
+
+weight = 3.0
+[sub_resource type="Resource" id="Resource_lbx2u"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("6_ivv3a")
+
+weight = 6.0
+[sub_resource type="Resource" id="Resource_kx6kx"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("7_vqwqm")
+
+weight = 1.0
+[sub_resource type="Resource" id="Resource_p0wdm"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("8_q3mi8")
+
+weight = 2.0
+[sub_resource type="Resource" id="Resource_xv6it"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("9_riav3")
+
+weight = 1.0
+[sub_resource type="Resource" id="Resource_a32lv"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("10_wemkh")
+
+weight = 1.0
+[sub_resource type="Resource" id="Resource_c2p0o"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("11_3pnf8")
+
+weight = 2.0
+[sub_resource type="Resource" id="Resource_f34wq"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("12_avfib")
+
+weight = 1.0
+[sub_resource type="Resource" id="Resource_ugwge"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("13_qienn")
+
+weight = 1.0
+[sub_resource type="Resource" id="Resource_nwdwp"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("2_dimq1")
+
+[sub_resource type="Resource" id="Resource_k5b0t"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("3_cjt4q")
+
+[sub_resource type="Resource" id="Resource_tpbbi"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("4_37guy")
+
+[sub_resource type="Resource" id="Resource_8nu4r"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("5_s3knh")
+
+[sub_resource type="Resource" id="Resource_xw3n0"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("6_ivv3a")
+
+[sub_resource type="Resource" id="Resource_6e4sn"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("7_vqwqm")
+
+[sub_resource type="Resource" id="Resource_ikjyj"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("8_q3mi8")
+
+[sub_resource type="Resource" id="Resource_esomr"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("9_riav3")
+
+[sub_resource type="Resource" id="Resource_5mmw8"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("10_wemkh")
+
+[sub_resource type="Resource" id="Resource_yow3k"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("11_3pnf8")
+
+[sub_resource type="Resource" id="Resource_2pyvw"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("12_avfib")
+
+[sub_resource type="Resource" id="Resource_s823r"]
+script = ExtResource("1_qrmt8")
+specimen = ExtResource("13_qienn")
+
+[resource]
+script = ExtResource("14_afv2u")
+id = &"flea_market"
+display_name = "Flea Market"
+intro_text = "Folding tables, damp cardboard boxes and a man insisting his rock is 'basically a diamond'. Sellers here say a lot of things."
+unlocked_by_default = true
+starting_cash = 100
+allowance = 30
+profit_target = 300
+free_sample_limit = 10
+free_sample_allowance_cost = 1
+auction_allowance_cost = 2
+auction_lot_count = 3
+auction_price_min_factor = 0.3
+auction_price_max_factor = 0.7
+false_certify_penalty_rate = 1.0
+reputation_correct = 1
+reputation_false_certify = -3
+reputation_false_reject = -1
+free_pool = Array[ExtResource("1_qrmt8")]([SubResource("Resource_nwdwp"), SubResource("Resource_k5b0t"), SubResource("Resource_tpbbi"), SubResource("Resource_8nu4r"), SubResource("Resource_xw3n0"), SubResource("Resource_6e4sn"), SubResource("Resource_ikjyj"), SubResource("Resource_esomr"), SubResource("Resource_5mmw8"), SubResource("Resource_yow3k"), SubResource("Resource_2pyvw"), SubResource("Resource_s823r")])
+auction_pool = Array[ExtResource("1_qrmt8")]([SubResource("Resource_1qd0v"), SubResource("Resource_520d8"), SubResource("Resource_7wblb"), SubResource("Resource_trlrg"), SubResource("Resource_lbx2u"), SubResource("Resource_kx6kx"), SubResource("Resource_p0wdm"), SubResource("Resource_xv6it"), SubResource("Resource_a32lv"), SubResource("Resource_c2p0o"), SubResource("Resource_f34wq"), SubResource("Resource_ugwge")])

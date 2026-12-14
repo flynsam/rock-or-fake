@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="MaterialDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/property_spec.gd" id="1_etpmt"]
+[ext_resource type="Resource" path="res://resources/properties/hardness.tres" id="2_4psdu"]
+[ext_resource type="Resource" path="res://resources/properties/density.tres" id="3_7fkvy"]
+[ext_resource type="Resource" path="res://resources/properties/magnetic.tres" id="4_vsbdq"]
+[ext_resource type="Resource" path="res://resources/properties/fluorescence.tres" id="5_r7g6o"]
+[ext_resource type="Resource" path="res://resources/properties/texture.tres" id="6_vcnwr"]
+[ext_resource type="Resource" path="res://resources/properties/surface_coating.tres" id="7_kupw4"]
+[ext_resource type="Resource" path="res://resources/properties/structure.tres" id="8_3y8vq"]
+[ext_resource type="Script" path="res://scripts/data/material_definition.gd" id="9_vqwvq"]
+
+[sub_resource type="Resource" id="Resource_nha3l"]
+script = ExtResource("1_etpmt")
+property = ExtResource("2_4psdu")
+number_min = 6.0
+number_max = 6.5
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_smuu6"]
+script = ExtResource("1_etpmt")
+property = ExtResource("3_7fkvy")
+number_min = 4.9
+number_max = 5.1
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_wyi72"]
+script = ExtResource("1_etpmt")
+property = ExtResource("4_vsbdq")
+categories = PackedStringArray()
+weights = PackedFloat32Array()
+
+[sub_resource type="Resource" id="Resource_wej57"]
+script = ExtResource("1_etpmt")
+property = ExtResource("5_r7g6o")
+categories = PackedStringArray("NONE")
+weights = PackedFloat32Array(1)
+
+[sub_resource type="Resource" id="Resource_xf3fc"]
+script = ExtResource("1_etpmt")
+property = ExtResource("6_vcnwr")
+categories = PackedStringArray("METALLIC", "CRYSTALLINE")
+weights = PackedFloat32Array(0.8, 0.2)
+
+[sub_resource type="Resource" id="Resource_klaib"]
+script = ExtResource("1_etpmt")
+property = ExtResource("7_kupw4")
+categories = PackedStringArray("NONE")
+weights = PackedFloat32Array(1)
+
+[sub_resource type="Resource" id="Resource_syvh7"]
+script = ExtResource("1_etpmt")
+property = ExtResource("8_3y8vq")
+categories = PackedStringArray("NATURAL_CRYSTAL")
+weights = PackedFloat32Array(1)
+
+[resource]
+script = ExtResource("9_vqwvq")
+id = &"pyrite"
+display_name = "Pyrite"
+family = &"sulfide"
+properties = Array[ExtResource("1_etpmt")]([SubResource("Resource_nha3l"), SubResource("Resource_smuu6"), SubResource("Resource_wyi72"), SubResource("Resource_wej57"), SubResource("Resource_xf3fc"), SubResource("Resource_klaib"), SubResource("Resource_syvh7")])
+fragility = 0.9
+reveal_flavor = "Fool's gold. The fool, today, was not you."
+tags = PackedStringArray()

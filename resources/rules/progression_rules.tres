@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ProgressionRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/progression_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+research_correct = 1
+research_new_material = 5
+research_rare = 10
+research_complete_market = 15
+research_beat_target_50 = 10
+research_full_run = 40

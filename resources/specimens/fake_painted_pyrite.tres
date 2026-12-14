@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpecimenDefinition" format=3]
+
+[ext_resource type="Resource" path="res://resources/appearances/golden_nugget.tres" id="1_nf213"]
+[ext_resource type="Resource" path="res://resources/materials/painted_stone.tres" id="2_m8dbn"]
+[ext_resource type="Script" path="res://scripts/data/specimen_definition.gd" id="3_v0dlu"]
+
+[resource]
+script = ExtResource("3_v0dlu")
+id = &"fake_painted_pyrite"
+display_name = "Spray-Painted Nugget"
+material = ExtResource("2_m8dbn")
+appearance = ExtResource("1_nf213")
+base_value = 90
+scrap_value = 4
+generation_weight = 15.0
+description = "A pebble that really wanted to be pyrite."
+tags = PackedStringArray()
