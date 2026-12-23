@@ -12,6 +12,10 @@ const DEFAULT_RUN: StringName = &"flea_run"
 
 var app_state: AppState = AppState.BOOTING
 var session: RunSession
+## Day number of the Daily Dig being played (0 = a normal run), and whether
+## this is the day's one scored try.
+var daily_day: int = 0
+var daily_scored: bool = false
 
 
 func _ready() -> void:
@@ -23,6 +27,8 @@ func start_new_run(seed_value: int = -1) -> RunSession:
 	var registry := Content.get_registry()
 	var plan := registry.get_run(DEFAULT_RUN)
 	assert(plan != null, "default run missing from content")
+	daily_day = 0
+	daily_scored = false
 	if seed_value < 0:
 		seed_value = randi()
 	session = RunSession.new(registry, SaveManager.profile, plan, seed_value)
@@ -32,6 +38,27 @@ func start_new_run(seed_value: int = -1) -> RunSession:
 	_set_state(AppState.IN_MARKET)
 	run_started.emit(session)
 	return session
+
+
+## Starts today's Daily Dig on a scratch profile: starter tools for everyone,
+## and permanent progress stays untouched apart from the daily records.
+func start_daily(day: int = -1) -> RunSession:
+	var registry := Content.get_registry()
+	daily_day = DailyDig.today() if day < 0 else day
+	daily_scored = DailyDig.begin(SaveManager.profile, daily_day)
+	session = RunSession.new(registry, registry.new_profile(), registry.get_run(DailyDig.RUN_ID), DailyDig.seed_for(daily_day))
+	session.run_ended.connect(_on_daily_ended)
+	SaveManager.save_profile()
+	_set_state(AppState.IN_MARKET)
+	run_started.emit(session)
+	return session
+
+
+func _on_daily_ended(summary: RunSummary) -> void:
+	if daily_scored:
+		DailyDig.finish(SaveManager.profile, daily_day, summary.total_profit)
+	SaveManager.save_profile()
+	SaveManager.notify_changed()
 
 
 func return_to_menu() -> void:

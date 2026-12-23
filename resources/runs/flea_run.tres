@@ -28,4 +28,7 @@ id = &"flea_run"
 display_name = "Flea Market run"
 unlocked_by_default = true
 cumulative_targets = true
+twist_from_stage = 2
+customer_orders = true
+chips_from_stage = 2
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_1"), SubResource("Stage_2"), SubResource("Stage_3")])

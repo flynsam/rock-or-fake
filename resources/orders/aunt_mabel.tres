@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CustomerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/customer_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aunt_mabel"
+display_name = "Aunt Mabel"
+request = "I need a {look} for the mantelpiece. A few scratches are fine, dear."
+thanks = "Lovely! It can go next to the ceramic owl."
+min_condition = 0.5
+bonus = 15
+min_stage = 1

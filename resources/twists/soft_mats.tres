@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MarketTwist" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/market_twist.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="E0"]
+script = ExtResource("2")
+kind = 11
+amount = 0.5
+
+[sub_resource type="Resource" id="E1"]
+script = ExtResource("2")
+kind = 0
+amount = 0.9
+
+[resource]
+script = ExtResource("1")
+id = &"soft_mats"
+display_name = "Padded tables"
+description = "The organiser has put yoga mats on every table. Nobody knows why."
+upside = "Damage takes off half as much condition."
+catch_text = "Rocks sell for 10% less."
+effects = Array[ExtResource("2")]([SubResource("E0"), SubResource("E1")])

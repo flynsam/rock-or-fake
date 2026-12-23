@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MarketTwist" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/market_twist.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="E0"]
+script = ExtResource("2")
+kind = 8
+amount = 0.65
+
+[sub_resource type="Resource" id="E1"]
+script = ExtResource("2")
+kind = 4
+amount = 1.25
+
+[resource]
+script = ExtResource("1")
+id = &"drizzle"
+display_name = "Drizzle"
+description = "Everyone wants to pack up early. Everything is slippery."
+upside = "Auction lots are 35% cheaper."
+catch_text = "Tools are 25% more likely to slip and cause damage."
+effects = Array[ExtResource("2")]([SubResource("E0"), SubResource("E1")])

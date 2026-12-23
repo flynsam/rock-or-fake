@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CustomerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/customer_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"school_teacher"
+display_name = "Mr. Okafor, Year 4"
+request = "A {look} for show and tell, please. Mostly in one piece."
+thanks = "Thirty children are about to lick this."
+min_condition = 0.7
+bonus = 20
+min_stage = 1

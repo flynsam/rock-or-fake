@@ -1,69 +1,110 @@
 extends Control
-## Market screen (GDD §16.2): stages, auction board, examination, decisions.
-## Displays player-safe views and sends commands to a RunSession. It never
-## computes identity, damage, probability or money itself (GDD §17.1).
+## Market screen (GDD §16.2): your stall at the flea market. Auction board and
+## customer on the left, the rock in the middle, tools on the right, decisions
+## at the bottom. Displays player-safe views and sends commands to a
+## RunSession. It never computes identity, damage, probability or money itself
+## (GDD §17.1).
+##
+## Rules settle at once; animations only delay what is SHOWN, never what is so.
 
 signal play_again_requested
 signal menu_requested
 
 const WORKSHOP: PackedScene = preload("res://scenes/workshop/WorkshopScreen.tscn")
+const TOOL_SOUND := {&"hammer": &"tap", &"magnifier": &"glow", &"uv_flashlight": &"glow", &"magnet": &"tug"}
 
 var session: RunSession
 var sfx: Sfx
 ## The Workshop opened on top of the market (D15), or null.
 var workshop: Control
+## Set for a Daily Dig: its day number, and whether this try is scored.
+var daily_day: int = 0
+var daily_scored: bool = false
 
 var _selected_tool: StringName = &""
-var _damage_message: String = ""
+var _testing_tool: StringName = &""
+var _damage: DamageEvent
 var _tool_cards: Dictionary[StringName, ToolCard] = {}
 var _auction_list: VBoxContainer
 var _next_stage_button: Button
 var _play_again_button: Button
+var _share_button: Button
 
+# Scenery
+var _backdrop: StallBackdrop
+var _stage_root: Control
+var _fx: FxLayer
+var _stamp: StampOverlay
+var _pebble: Pebble
 # Top bar
 var _market_label: Label
 var _cash_label: Label
+var _cash_icon: UiIcon
 var _profit_label: Label
 var _profit_bar: ProgressBar
 var _allowance_label: Label
 var _samples_label: Label
 var _rep_label: Label
 var _research_label: Label
+var _streak_box: HBoxContainer
+var _streak_label: Label
+var _streak_hint: Label
+var _flame: UiIcon
+var _chip_icons: Array[UiIcon] = []
+# Left
+var _order_panel: PanelContainer
+var _order_title: Label
+var _order_text: Label
+var _order_bonus: Label
+var _order_art: SpecimenArt
 # Table
+var _twist_panel: PanelContainer
+var _twist_label: Label
 var _art: SpecimenArt
 var _specimen_name: Label
 var _specimen_info: Label
-var _clue_box: VBoxContainer
-var _history_label: Label
+var _clue_box: HFlowContainer
 # Tools
-var _tool_list: VBoxContainer
+var _tool_list: GridContainer
 var _tool_detail: Label
 var _use_tool_button: Button
 var _buy_copy_button: Button
 var _buy_allowance_button: Button
 # Actions
 var _sample_button: Button
+var _decide_row: HBoxContainer
 var _rock_button: Button
 var _fake_button: Button
+var _double_button: Button
 var _leave_button: Button
 var _close_button: Button
 var _confirm_close: bool = false
+## The rock stays on the table while the stamp lands on it.
+var _holding: bool = false
 var _status: Label
 # Overlays
 var _dimmer: ColorRect
 var _reveal_panel: PanelContainer
+var _reveal_art: SpecimenArt
 var _reveal_title: Label
 var _reveal_text: Label
+var _reveal_cash: Label
+var _reveal_notes: VBoxContainer
+var _reveal_tween: Tween
 var _summary_panel: PanelContainer
 var _summary_title: Label
 var _summary_text: Label
-var _fade: ColorRect
+var _summary_strip: CallStrip
+var _fade: Control
 var _fade_label: Label
+var _fade_note: Label
+var _fade_tween: Tween
 var _last_cash: int = 0
 var _shown_cash: int = 0
 var _perk_box: VBoxContainer
 var _perk_row: HBoxContainer
 var _perks_label: Label
+var _hint_step: int = 0
 
 
 ## Call before adding to the tree, or any time to switch sessions.
@@ -75,13 +116,14 @@ func bind(new_session: RunSession) -> void:
 
 
 func _ready() -> void:
-	theme = UiTheme.build(22)
+	theme = UiTheme.build(20)
 	sfx = Sfx.new()
 	add_child(sfx)
 	_build()
 	if session != null:
 		_connect_session()
 		_refresh_all()
+		_welcome()
 
 
 func _connect_session() -> void:
@@ -94,7 +136,7 @@ func _connect_session() -> void:
 	session.specimen_damaged.connect(_on_specimen_damaged)
 	session.examination_completed.connect(_on_examination_completed)
 	session.specimen_classified.connect(_on_classified)
-	session.target_reached.connect(func() -> void: _set_status("Target reached! You can leave and bank it, or keep going."))
+	session.target_reached.connect(_on_target_reached)
 	session.market_ended.connect(_on_market_ended)
 	session.run_ended.connect(_on_run_ended)
 	session.stage_started.connect(_on_stage_started)
@@ -108,197 +150,375 @@ func _connect_session() -> void:
 
 func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	UiTheme.background(self)
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 20)
-	add_child(margin)
+	_stage_root = Control.new()
+	_stage_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_stage_root)
+	_backdrop = StallBackdrop.new()
+	_stage_root.add_child(_backdrop)
+	var margin := UiTheme.margins(_stage_root, 16)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 14)
+	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
-
-	# Top bar
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 28)
-	root.add_child(top)
-	_market_label = _label(top, "", 26)
-	_cash_label = _label(top, "")
-	var profit_box := VBoxContainer.new()
-	profit_box.custom_minimum_size = Vector2(320, 0)
-	top.add_child(profit_box)
-	_profit_label = _label(profit_box, "")
-	_profit_bar = ProgressBar.new()
-	_profit_bar.show_percentage = false
-	_profit_bar.custom_minimum_size = Vector2(300, 14)
-	profit_box.add_child(_profit_bar)
-	_allowance_label = _label(top, "")
-	_buy_allowance_button = _button(top, "+1 allowance", _on_buy_allowance)
-	_buy_allowance_button.name = "BuyAllowance"
-	_buy_allowance_button.tooltip_text = "Pay cash for more time at the stall. Each extra allowance in a market costs more."
-	_samples_label = _label(top, "")
-	_rep_label = _label(top, "")
-	_research_label = _label(top, "")
-	var shop_button := _button(top, "Workshop", open_workshop)
-	shop_button.name = "WorkshopButton"
-	shop_button.tooltip_text = "Spend research on tool mastery or new tools. Works mid-market."
-
-	# Middle
+	_build_top_bar(root)
 	var middle := HBoxContainer.new()
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override("separation", 20)
+	middle.add_theme_constant_override("separation", 18)
 	root.add_child(middle)
+	_build_left(middle)
+	_build_table(middle)
+	_build_tools(middle)
+	_build_actions(root)
+	_build_overlays()
 
+
+func _build_top_bar(root: VBoxContainer) -> void:
+	var plank := UiTheme.panel(Color("3b2d5c"), 12, 14)
+	root.add_child(plank)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 26)
+	plank.add_child(top)
+	var where := VBoxContainer.new()
+	where.custom_minimum_size = Vector2(330, 0)
+	where.add_theme_constant_override("separation", -2)
+	top.add_child(where)
+	_market_label = UiTheme.label(where, "", 24, UiTheme.PAPER, true)
+	_perks_label = UiTheme.label(where, "", 15, Color("cbbfe6"))
+	_perks_label.clip_text = true
+	var cash := _stat(top, &"coin")
+	_cash_icon = cash.get_child(0) as UiIcon
+	_cash_label = UiTheme.label(cash, "", 26, UiTheme.SUN, true)
+	_cash_label.custom_minimum_size = Vector2(150, 0)
+	var profit_box := VBoxContainer.new()
+	profit_box.custom_minimum_size = Vector2(290, 0)
+	profit_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(profit_box)
+	_profit_label = UiTheme.label(profit_box, "", 19, UiTheme.PAPER, true)
+	_profit_bar = ProgressBar.new()
+	_profit_bar.show_percentage = false
+	_profit_bar.custom_minimum_size = Vector2(0, 18)
+	profit_box.add_child(_profit_bar)
+	var time := _stat(top, &"hourglass")
+	time.tooltip_text = "Allowance: your time at the stall. Samples and tests use 1, auction lots use 2."
+	_allowance_label = UiTheme.label(time, "", 22, UiTheme.PAPER, true)
+	_buy_allowance_button = UiTheme.button(time, "", _on_buy_allowance, UiTheme.SKY, 44)
+	_buy_allowance_button.name = "BuyAllowance"
+	_buy_allowance_button.add_theme_font_size_override("font_size", 17)
+	_buy_allowance_button.tooltip_text = "Pay cash for more time at the stall. Each extra allowance in a market costs more."
+	_streak_box = _stat(top, &"flame")
+	_flame = _streak_box.get_child(0) as UiIcon
+	var streak_words := VBoxContainer.new()
+	streak_words.alignment = BoxContainer.ALIGNMENT_CENTER
+	streak_words.add_theme_constant_override("separation", -3)
+	_streak_box.add_child(streak_words)
+	_streak_label = UiTheme.label(streak_words, "", 19, UiTheme.PAPER, true)
+	_streak_hint = UiTheme.label(streak_words, "", 14, Color("cbbfe6"))
+	_streak_hint.custom_minimum_size = Vector2(120, 0)
+	UiTheme.spacer(top)
+	var career := VBoxContainer.new()
+	career.alignment = BoxContainer.ALIGNMENT_CENTER
+	career.add_theme_constant_override("separation", -2)
+	top.add_child(career)
+	_rep_label = UiTheme.label(career, "", 15, Color("cbbfe6"))
+	_research_label = UiTheme.label(career, "", 15, Color("cbbfe6"))
+	var shop_button := UiTheme.button(top, "Workshop", open_workshop, UiTheme.PAPER, 52)
+	shop_button.name = "WorkshopButton"
+	# The Daily Dig is played with borrowed starter tools: nothing to upgrade.
+	shop_button.visible = daily_day == 0
+	career.visible = daily_day == 0
+	shop_button.tooltip_text = "Spend research on tool mastery or new tools. Works mid-market."
+
+
+func _stat(parent: Control, icon: StringName) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	row.add_child(UiIcon.create(icon, 44))
+	return row
+
+
+func _build_left(middle: HBoxContainer) -> void:
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(384, 0)
+	left.add_theme_constant_override("separation", 14)
+	middle.add_child(left)
+	_order_panel = UiTheme.panel(Color("ffd9d1"), 12, 10)
+	left.add_child(_order_panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_order_panel.add_child(row)
+	_order_art = SpecimenArt.new()
+	_order_art.still = true
+	_order_art.show_turntable = false
+	_order_art.custom_minimum_size = Vector2(92, 96)
+	_order_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_order_art)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 0)
+	row.add_child(words)
+	_order_title = UiTheme.label(words, "", 18, UiTheme.INK, true)
+	_order_text = UiTheme.label(words, "", 16, UiTheme.INK, false, true)
+	_order_text.add_theme_constant_override("line_spacing", -2)
+	_order_bonus = UiTheme.label(words, "", 16, UiTheme.BAD, true, true)
+
+	var cork := UiTheme.panel(UiTheme.CORK, 14, 12)
+	cork.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(cork)
 	var auction := VBoxContainer.new()
-	auction.custom_minimum_size = Vector2(360, 0)
-	middle.add_child(auction)
-	_label(auction, "Auction board", 24)
-	var auction_hint := _label(auction, "Costs cash and 2 allowance. Sellers always claim the real thing.", 16)
-	auction_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	auction_hint.modulate = Color(1, 1, 1, 0.6)
+	auction.add_theme_constant_override("separation", 8)
+	cork.add_child(auction)
+	UiTheme.label(auction, "Auction board", 22, UiTheme.INK, true)
 	var auction_scroll := ScrollContainer.new()
 	auction_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	auction_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	auction.add_child(auction_scroll)
 	_auction_list = VBoxContainer.new()
 	_auction_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_auction_list.add_theme_constant_override("separation", 10)
+	_auction_list.add_theme_constant_override("separation", 14)
 	auction_scroll.add_child(_auction_list)
 
+
+func _build_table(middle: HBoxContainer) -> void:
 	var table := VBoxContainer.new()
 	table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	table.size_flags_stretch_ratio = 1.6
+	table.add_theme_constant_override("separation", 6)
 	middle.add_child(table)
+	_twist_panel = UiTheme.panel(UiTheme.SUN, 8, 8)
+	_twist_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	table.add_child(_twist_panel)
+	_twist_label = UiTheme.label(_twist_panel, "", 17, UiTheme.INK, true, true)
+	_twist_label.custom_minimum_size = Vector2(620, 0)
+	_twist_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_art = SpecimenArt.new()
+	_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_art.size_flags_stretch_ratio = 2.6
 	_art.custom_minimum_size = Vector2(0, 380)
+	_art.landed.connect(_on_rock_landed)
+	_art.tool_landed.connect(_on_tool_landed)
 	table.add_child(_art)
-	_specimen_name = _label(table, "", 28)
-	_specimen_info = _label(table, "")
-	_specimen_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(table, "Clues", 20)
+	var plate := UiTheme.panel(UiTheme.PAPER, 10, 10)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	table.add_child(plate)
+	var plate_box := VBoxContainer.new()
+	plate_box.add_theme_constant_override("separation", -2)
+	plate.add_child(plate_box)
+	_specimen_name = UiTheme.label(plate_box, "", 25, UiTheme.INK, true)
+	_specimen_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_specimen_info = UiTheme.label(plate_box, "", 17, UiTheme.INK_SOFT)
+	_specimen_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var clue_scroll := ScrollContainer.new()
 	clue_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clue_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	clue_scroll.custom_minimum_size = Vector2(0, 226)
 	table.add_child(clue_scroll)
-	_clue_box = VBoxContainer.new()
+	_clue_box = HFlowContainer.new()
+	_clue_box.alignment = FlowContainer.ALIGNMENT_CENTER
 	_clue_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clue_scroll.add_child(_clue_box)
-	_history_label = _label(table, "")
+	_clue_box.add_theme_constant_override("h_separation", 14)
+	_clue_box.add_theme_constant_override("v_separation", 12)
+	var clue_pad := MarginContainer.new()
+	clue_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clue_pad.add_theme_constant_override("margin_top", 8)
+	clue_pad.add_theme_constant_override("margin_bottom", 10)
+	clue_scroll.add_child(clue_pad)
+	clue_pad.add_child(_clue_box)
 
+
+func _build_tools(middle: HBoxContainer) -> void:
+	var peg := UiTheme.panel(UiTheme.PEG, 14, 12)
+	peg.custom_minimum_size = Vector2(572, 0)
+	middle.add_child(peg)
 	var tools := VBoxContainer.new()
-	tools.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_child(tools)
-	_label(tools, "Tools", 24)
-	var tool_scroll := ScrollContainer.new()
-	tool_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tools.add_child(tool_scroll)
-	_tool_list = VBoxContainer.new()
-	_tool_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tool_scroll.add_child(_tool_list)
-	_tool_detail = _label(tools, "Select a tool to see what it does.")
-	_tool_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tool_detail.custom_minimum_size = Vector2(0, 120)
-	_use_tool_button = _button(tools, "Use tool", _on_use_tool)
-	_buy_copy_button = _button(tools, "Buy a copy", _on_buy_copy)
+	tools.add_theme_constant_override("separation", 12)
+	peg.add_child(tools)
+	_tool_list = GridContainer.new()
+	_tool_list.columns = 2
+	_tool_list.add_theme_constant_override("h_separation", 12)
+	_tool_list.add_theme_constant_override("v_separation", 13)
+	tools.add_child(_tool_list)
+	var detail := UiTheme.panel(UiTheme.PAPER, 12, 8)
+	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tools.add_child(detail)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail.add_child(scroll)
+	_tool_detail = UiTheme.label(scroll, "", 17, UiTheme.INK, false, true)
+	_tool_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	tools.add_child(row)
+	_use_tool_button = UiTheme.button(row, "Use tool", _on_use_tool, UiTheme.SUN, 60)
+	_use_tool_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_use_tool_button.add_theme_font_size_override("font_size", 22)
+	_use_tool_button.tooltip_text = "Shortcut: E, or press the tool again"
+	_buy_copy_button = UiTheme.button(row, "Buy a copy", _on_buy_copy, UiTheme.PAPER, 60)
 	_buy_copy_button.name = "BuyCopy"
+	_buy_copy_button.add_theme_font_size_override("font_size", 16)
 
-	# Actions
+
+func _build_actions(root: VBoxContainer) -> void:
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 16)
+	actions.add_theme_constant_override("separation", 18)
+	actions.custom_minimum_size = Vector2(0, 132)
 	root.add_child(actions)
-	_sample_button = _button(actions, "Get free sample", _on_get_sample)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(spacer)
-	_rock_button = _button(actions, "CERTIFY AS ROCK", func() -> void: _on_decide(GameEnums.Classification.ROCK))
-	_fake_button = _button(actions, "REJECT AS FAKE", func() -> void: _on_decide(GameEnums.Classification.FAKE))
-	for b: Button in [_rock_button, _fake_button]:
-		b.custom_minimum_size = Vector2(260, 64)
-		b.add_theme_font_size_override("font_size", 26)
-	var spacer2 := Control.new()
-	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(spacer2)
-	_leave_button = _button(actions, "Leave market (bank profit)", _on_leave)
-	_close_button = _button(actions, "Close market", _on_close_market)
-	_status = _label(root, "")
-	_perks_label = _label(root, "", 16)
-	_perks_label.modulate = Color(1, 1, 1, 0.7)
+	# Pebble says what used to be the status line.
+	var talk := HBoxContainer.new()
+	talk.custom_minimum_size = Vector2(560, 0)
+	talk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(talk)
+	_pebble = Pebble.new()
+	talk.add_child(_pebble)
+	var bubble := UiTheme.panel(UiTheme.PAPER, 14, 18)
+	bubble.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bubble.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	talk.add_child(bubble)
+	_status = UiTheme.label(bubble, "", 19, UiTheme.INK, false, true)
+	_status.custom_minimum_size = Vector2(0, 56)
+	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
-	# Overlays
+	var middle := HBoxContainer.new()
+	middle.custom_minimum_size = Vector2(720, 0)
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_child(middle)
+	_sample_button = UiTheme.button(middle, "Get free sample", _on_get_sample, UiTheme.SUN, 88)
+	_sample_button.custom_minimum_size.x = 440
+	_sample_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_sample_button.add_theme_font_size_override("font_size", 28)
+	_sample_button.tooltip_text = "Shortcut: Space"
+	_decide_row = HBoxContainer.new()
+	_decide_row.add_theme_constant_override("separation", 14)
+	_decide_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	middle.add_child(_decide_row)
+	_double_button = UiTheme.button(_decide_row, "Double\nDown", _on_double_toggled, Color("c9b8ff"), 88)
+	_double_button.name = "DoubleDown"
+	_double_button.toggle_mode = true
+	_double_button.custom_minimum_size.x = 120
+	_double_button.add_theme_font_size_override("font_size", 18)
+	_rock_button = UiTheme.button(_decide_row, "", func() -> void: _on_decide(GameEnums.Classification.ROCK), UiTheme.GREEN, 88)
+	_fake_button = UiTheme.button(_decide_row, "REJECT\nIt's a fake", func() -> void: _on_decide(GameEnums.Classification.FAKE), Color("ff8a84"), 88)
+	_rock_button.tooltip_text = "Sell it as the real thing. If it's a fake, you pay its full claimed value. Shortcut: C"
+	_fake_button.tooltip_text = "Scrap it. If it was real, you get nothing. Shortcut: X"
+	for b: Button in [_rock_button, _fake_button]:
+		b.custom_minimum_size.x = 270
+		b.add_theme_font_size_override("font_size", 25)
+	var exits := VBoxContainer.new()
+	exits.custom_minimum_size = Vector2(560, 0)
+	exits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exits.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_child(exits)
+	_samples_label = UiTheme.label(exits, "", 18, UiTheme.PAPER, true)
+	_samples_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_leave_button = UiTheme.button(exits, "Pack up and bank it", _on_leave, UiTheme.GREEN, 60)
+	_close_button = UiTheme.button(exits, "Close market", _on_close_market, UiTheme.PAPER, 48)
+	for b: Button in [_leave_button, _close_button]:
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+
+
+func _build_overlays() -> void:
+	_stamp = StampOverlay.new()
 	_dimmer = ColorRect.new()
-	_dimmer.color = Color(0, 0, 0, 0.6)
+	_dimmer.color = Color(UiTheme.INK, 0.6)
 	_dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dimmer.visible = false
 	add_child(_dimmer)
-	_reveal_panel = _overlay_panel()
-	var rbox := _reveal_panel.get_child(0) as VBoxContainer
-	_reveal_title = _label(rbox, "", 34)
-	_reveal_text = _label(rbox, "")
-	_reveal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_button(rbox, "Continue", _close_overlays)
-	_summary_panel = _overlay_panel()
-	var sbox := _summary_panel.get_child(0) as VBoxContainer
-	_summary_title = _label(sbox, "", 34)
-	_summary_text = _label(sbox, "")
-	_summary_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reveal_panel = _overlay_panel(980)
+	var rbox := HBoxContainer.new()
+	rbox.add_theme_constant_override("separation", 26)
+	_reveal_panel.add_child(rbox)
+	_reveal_art = SpecimenArt.new()
+	_reveal_art.show_turntable = false
+	_reveal_art.idle_spin = 0.9
+	_reveal_art.clip_contents = true
+	_reveal_art.custom_minimum_size = Vector2(390, 420)
+	rbox.add_child(_reveal_art)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 10)
+	rbox.add_child(words)
+	_reveal_title = UiTheme.label(words, "", 34, UiTheme.INK, true, true)
+	_reveal_cash = UiTheme.label(words, "", 62, UiTheme.INK, true)
+	_reveal_text = UiTheme.label(words, "", 19, UiTheme.INK, false, true)
+	_reveal_notes = VBoxContainer.new()
+	_reveal_notes.add_theme_constant_override("separation", 8)
+	words.add_child(_reveal_notes)
+	UiTheme.spacer(words)
+	UiTheme.button(words, "Continue", _close_overlays, UiTheme.SUN, 60).tooltip_text = "Shortcut: Space"
+
+	_summary_panel = _overlay_panel(940)
+	var sbox := VBoxContainer.new()
+	sbox.add_theme_constant_override("separation", 14)
+	_summary_panel.add_child(sbox)
+	_summary_title = UiTheme.label(sbox, "", 40, UiTheme.INK, true, true)
+	_summary_strip = CallStrip.new()
+	sbox.add_child(_summary_strip)
+	_summary_text = UiTheme.label(sbox, "", 19, UiTheme.INK, false, true)
 	_perk_box = VBoxContainer.new()
+	_perk_box.add_theme_constant_override("separation", 8)
 	sbox.add_child(_perk_box)
-	_label(_perk_box, "Choose a perk for the rest of this run:", 24)
+	UiTheme.label(_perk_box, "Pick a perk for the rest of this run", 24, UiTheme.INK, true)
 	_perk_row = HBoxContainer.new()
-	_perk_row.add_theme_constant_override("separation", 12)
+	_perk_row.add_theme_constant_override("separation", 14)
 	_perk_box.add_child(_perk_row)
 	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 14)
 	sbox.add_child(srow)
-	_next_stage_button = _button(srow, "Next market", _on_next_stage)
-	_play_again_button = _button(srow, "Play again", func() -> void: play_again_requested.emit())
-	_button(srow, "Workshop", open_workshop)
-	_button(srow, "Main menu", func() -> void: menu_requested.emit())
-	_fade = ColorRect.new()
-	_fade.color = UiTheme.BG
+	_next_stage_button = UiTheme.button(srow, "Next market", _on_next_stage, UiTheme.SUN, 60)
+	_play_again_button = UiTheme.button(srow, "Play again", func() -> void: play_again_requested.emit(), UiTheme.SUN, 60)
+	_share_button = UiTheme.button(srow, "Copy result to share", _on_share, UiTheme.SKY, 60)
+	_share_button.visible = false
+	UiTheme.button(srow, "Workshop", open_workshop, UiTheme.PAPER, 60).visible = daily_day == 0
+	UiTheme.button(srow, "Main menu", func() -> void: menu_requested.emit(), UiTheme.PAPER, 60)
+
+	add_child(_stamp)
+	_stamp.hit.connect(_on_stamp_hit)
+	_fx = FxLayer.new()
+	add_child(_fx)
+	_fade = Control.new()
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_fade.visible = false
+	_fade.draw.connect(func() -> void: ShutterWipe.paint_cloth(_fade, _fade.size.x, _fade.size.y + 44.0))
+	_fade.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			_lift_shutter())
 	add_child(_fade)
-	_fade_label = Label.new()
-	_fade_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_fade_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fade_label.add_theme_font_size_override("font_size", 56)
-	_fade.add_child(_fade_label)
+	var middle := CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.add_child(middle)
+	var card := UiTheme.panel(UiTheme.PAPER, 40, 20)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(card)
+	var fbox := VBoxContainer.new()
+	fbox.add_theme_constant_override("separation", 14)
+	card.add_child(fbox)
+	_fade_label = UiTheme.label(fbox, "", 60, UiTheme.INK, true)
+	_fade_note = UiTheme.label(fbox, "", 27, UiTheme.INK)
+	for l: Label in [_fade_label, _fade_note]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-func _overlay_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
+## The market card stays up for `wait` seconds, or until a click or Space.
+func _lift_shutter(wait: float = 0.0) -> void:
+	if _fade_tween != null:
+		_fade_tween.kill()
+	_fade_tween = create_tween()
+	if wait > 0.0:
+		_fade_tween.tween_interval(wait)
+	_fade_tween.tween_property(_fade, "position:y", -size.y - 50.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_fade_tween.tween_callback(func() -> void: _fade.visible = false)
+
+
+func _overlay_panel(width: float) -> PanelContainer:
+	var panel := UiTheme.panel(UiTheme.PAPER, 28, 18)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(900, 0)
+	panel.custom_minimum_size = Vector2(width, 0)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	panel.add_child(box)
 	panel.visible = false
 	add_child(panel)
 	return panel
-
-
-func _label(parent: Control, text: String, font_size: int = 0) -> Label:
-	var l := Label.new()
-	l.text = text
-	if font_size > 0:
-		l.add_theme_font_size_override("font_size", font_size)
-	parent.add_child(l)
-	return l
-
-
-func _button(parent: Control, text: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 52)
-	b.pressed.connect(action)
-	parent.add_child(b)
-	return b
 
 
 # --- Commands ------------------------------------------------------------------
@@ -307,6 +527,15 @@ func _on_get_sample() -> void:
 	var r := session.acquire_free_sample()
 	if not r.ok:
 		_set_status(r.message)
+
+
+func _on_tool_card_pressed(tool_id: StringName) -> void:
+	if tool_id == _selected_tool and not _use_tool_button.disabled:
+		_on_tool_selected(tool_id)
+		_on_use_tool()
+		return
+	sfx.play(&"click")
+	_on_tool_selected(tool_id)
 
 
 func _on_tool_selected(tool_id: StringName) -> void:
@@ -319,7 +548,11 @@ func _on_tool_selected(tool_id: StringName) -> void:
 func _on_use_tool() -> void:
 	if _selected_tool == &"":
 		return
+	_art.finish_tool()
+	_testing_tool = _selected_tool
+	_damage = null
 	var r := session.examine(_selected_tool)
+	_testing_tool = &""
 	if not r.ok:
 		_set_status(r.message)
 		return
@@ -352,7 +585,7 @@ func _on_buy_lot(lot_id: String) -> void:
 	if not r.ok:
 		_set_status(r.message)
 	else:
-		_set_status("Sold to you! Now find out what you bought.")
+		_set_status("Sold! Now find out what you bought.")
 
 
 func _on_close_market() -> void:
@@ -377,9 +610,33 @@ func _on_next_stage() -> void:
 
 
 func _on_decide(decision: GameEnums.Classification) -> void:
-	var r := session.classify(decision)
+	if _reveal_panel.visible or not session.has_specimen():
+		return
+	_art.finish_tool()
+	var word := "ROCK!" if decision == GameEnums.Classification.ROCK else "FAKE!"
+	var at := _art.global_position - global_position + _art.rock_centre()
+	var double_down := _double_button.button_pressed and decision == GameEnums.Classification.ROCK
+	_holding = true
+	var r := session.classify(decision, double_down)
 	if not r.ok:
+		_holding = false
 		_set_status(r.message)
+		return
+	_double_button.set_pressed_no_signal(false)
+	_refresh_double()
+	_stamp.play(word, UiTheme.GREEN if decision == GameEnums.Classification.ROCK else UiTheme.RED, at)
+
+
+func _on_double_toggled() -> void:
+	sfx.play(&"chip")
+	_refresh_double()
+	if _double_button.button_pressed:
+		_set_status("Double Down! Certify a real rock and it sells for double. Certify a fake and the fine doubles too.", Pebble.Mood.SMUG)
+
+
+func _on_share() -> void:
+	DisplayServer.clipboard_set(DailyDig.share_text(session.run_summary, daily_day))
+	_share_button.text = "Copied!"
 
 
 func _on_leave() -> void:
@@ -391,111 +648,219 @@ func _on_leave() -> void:
 # --- Signal handlers -------------------------------------------------------------
 
 func _on_specimen_acquired(_view: SpecimenView) -> void:
+	_holding = false
 	_clear_clues()
 	_refresh_all()
-	_set_status("A new specimen lands on the table.")
-	sfx.play(&"drop")
+	_set_status(["Ooh. What have we here?", "Fresh from somebody's garage.", "It landed the right way up. Probably.", "Give it a spin. Drag it around!", "I have a feeling about this one. No idea which."].pick_random())
+	sfx.play(&"whoosh")
 	# GDD §16.4: the specimen drops onto the table.
-	_art.modulate.a = 1.0
-	_art.lift = -_art.size.y * 0.6
-	var tween := create_tween()
-	tween.tween_property(_art, "lift", 0.0, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_art.drop()
+	_hint(1, "Pick a tool on the right, then press Use. Each test gives you a clue.")
 
 
-func _on_examination_completed(_view: SpecimenView, clues: Array[Clue]) -> void:
-	sfx.play(&"scrape")
-	for clue in clues:
-		var card := ClueCard.create(clue.tool_name, clue.text)
-		card.modulate.a = 0.0
-		_clue_box.add_child(card)
-		create_tween().tween_property(card, "modulate:a", 1.0, 0.3)
-	if not _damage_message.is_empty():
-		_set_status(_damage_message)
-		_damage_message = ""
+func _on_rock_landed() -> void:
+	sfx.play(&"drop")
+	_fx.burst(&"dust", _rock_point() + Vector2(0, _art.size.y * 0.3), 12)
+
+
+func _rock_point() -> Vector2:
+	return _art.global_position - global_position + _art.rock_centre()
+
+
+func _on_examination_completed(view: SpecimenView, clues: Array[Clue]) -> void:
+	var used := _testing_tool
+	var wait := 0.0
+	if used != &"":
+		_art.play_tool(used, _damage != null)
+		wait = float(SpecimenArt.TOOL_TIME.get(used, 0.8)) * float(SpecimenArt.HIT_AT.get(used, 0.4)) + 0.12
+	sfx.play(&"whoosh")
+	_add_clues(clues, used, wait)
+	if _damage != null and _damage.destroyed:
+		_set_status("It shattered! Nothing left to test, but you can still make the call.", Pebble.Mood.SHOCKED)
+	elif _damage != null:
+		_set_status("Ouch. Condition %d%% → %d%%. It sells for less now." % [
+			roundi(_damage.condition_before * 100.0), roundi(_damage.condition_after * 100.0)], Pebble.Mood.SHOCKED)
 	elif clues.is_empty():
-		_set_status("That test turned up nothing new.")
+		_set_status("That test turned up nothing new.", Pebble.Mood.SAD)
 	else:
-		_set_status("")
+		_set_status(["Interesting. I nodded, so you know it's serious.", "Write that down.", "Hmm. Rocks don't usually do that. Or do they?", "I have no hands, so this is all you."].pick_random())
 	_refresh_all()
+	if view.can_classify:
+		_hint(2, "Trust that clue? CERTIFY sells it as real. REJECT scraps it. Or test again to be surer.")
+
+
+func _on_tool_landed(tool_id: StringName, damaged: bool) -> void:
+	sfx.play(TOOL_SOUND.get(tool_id, &"scrape"))
+	var at := _rock_point()
+	if damaged:
+		sfx.play(&"crack")
+		_fx.burst(&"shard", at, 16, _art.rock_colour(), 640.0)
+		_shake(11.0)
+	elif tool_id == &"hammer":
+		_fx.burst(&"spark", at + Vector2(30, -50), 9, UiTheme.SUN, 420.0)
+		_shake(5.0)
+	elif tool_id == &"magnet" or tool_id == &"uv_flashlight" or tool_id == &"magnifier":
+		pass
+	else:
+		_fx.burst(&"dust", at, 5)
+
+
+func _add_clues(clues: Array[Clue], tool_id: StringName, wait: float) -> void:
+	for i in clues.size():
+		var card := ClueCard.create(clues[i].tool_name, clues[i].text, tool_id)
+		_clue_box.add_child(card)
+		card.slap(wait + i * 0.14)
 
 
 func _on_free_clue(_view: SpecimenView, clues: Array[Clue]) -> void:
-	for clue in clues:
-		_clue_box.add_child(ClueCard.create(clue.tool_name, clue.text))
-	_set_status("Suspicious Eyes: you get a free clue on this one.")
+	_add_clues(clues, &"magnifier", 0.45)
+	_set_status("Suspicious Eyes: you get a free clue on this one.", Pebble.Mood.SMUG)
 
 
-func _on_specimen_damaged(view: SpecimenView, event: DamageEvent) -> void:
-	sfx.play(&"crack")
-	if event.destroyed:
-		_damage_message = "It shattered! Nothing left to test, but you can still make the call."
-	else:
-		_damage_message = "Damaged! Condition %d%% → %d%% (%s). The sale value drops with it." % [
-			roundi(event.condition_before * 100.0), roundi(event.condition_after * 100.0), view.condition_label]
-	# Shake the specimen.
-	var home := _art.position
-	var tween := create_tween()
-	for i in 4:
-		tween.tween_property(_art, "position", home + Vector2(10.0 if i % 2 == 0 else -10.0, 0.0), 0.04)
-	tween.tween_property(_art, "position", home, 0.04)
+func _on_specimen_damaged(_view: SpecimenView, event: DamageEvent) -> void:
+	_damage = event
+
+
+func _on_target_reached() -> void:
+	_set_status("Target reached! Pack up and bank it, or keep going.", Pebble.Mood.HAPPY)
+
+
+func _on_stamp_hit() -> void:
+	sfx.play(&"stamp")
+	_shake(16.0)
+	_fx.burst(&"dust", _rock_point(), 10)
 
 
 func _on_classified(reveal: RevealResult) -> void:
 	_refresh_all()
 	var good := reveal.is_correct()
+	var real := reveal.identity == GameEnums.Identity.REAL
 	_reveal_title.text = ("Correct! " if good else "Oops! ") + "It was %s." % reveal.display_name
-	_reveal_title.add_theme_color_override("font_color", Color(0.5, 0.95, 0.5) if good else Color(1.0, 0.5, 0.45))
-	var lines := PackedStringArray()
-	lines.append(reveal.flavor)
-	lines.append("Material: %s. %s" % [reveal.material_name, reveal.description])
-	lines.append("")
-	lines.append("Cash %s$%d   ·   Reputation %+d   ·   Research %+d" % [
-		"+" if reveal.cash_delta >= 0 else "-", absi(reveal.cash_delta), reveal.reputation_delta, reveal.research_delta])
-	if reveal.value_lost_to_damage > 0:
-		lines.append("Damage cost you $%d of its value (condition %d%%)." % [reveal.value_lost_to_damage, roundi(reveal.condition * 100.0)])
-	if reveal.first_discovery:
-		lines.append("New material discovered: %s!" % reveal.material_name)
+	_reveal_title.add_theme_color_override("font_color", UiTheme.GOOD if good else UiTheme.BAD)
+	_reveal_text.text = "%s\n%s" % [reveal.flavor, reveal.description]
+	for c in _reveal_notes.get_children():
+		_reveal_notes.remove_child(c)
+		c.queue_free()
+	if reveal.order_bonus > 0:
+		_note("Order filled: +$%d   %s" % [reveal.order_bonus, reveal.order_thanks], Color("ffd9d1"))
+	if reveal.doubled:
+		_note("Double Down paid off!" if good else "Double Down backfired: the fine doubled.", Color("c9b8ff"))
 	if reveal.lucky:
-		lines.append("Lucky Pebble: this sale paid double!")
-	_reveal_text.text = "\n".join(lines)
+		_note("Lucky! This sale paid double.", UiTheme.SUN)
+	if reveal.chip_earned:
+		_note("%d right in a row! You earned a Double Down chip." % reveal.streak, Color("c9b8ff"))
+	if reveal.first_discovery:
+		_note("New material for your collection: %s" % reveal.material_name, Color("bff0d2"))
+	if reveal.value_lost_to_damage > 0:
+		_note("Damage cost you $%d (condition %d%%)." % [reveal.value_lost_to_damage, roundi(reveal.condition * 100.0)], UiTheme.PAPER_DIM)
+	_note("Research %+d   ·   Reputation %+d" % [reveal.research_delta, reveal.reputation_delta], UiTheme.PAPER_DIM)
+	_reveal_art.show_look(&"", "")
+	_reveal_art.show_look(reveal.appearance_id, reveal.visual_variant, reveal.condition)
+	_reveal_art.sticker_text = "%s!" % reveal.material_name.to_upper()
+	var total := reveal.cash_delta + reveal.order_bonus
+	_reveal_cash.text = _money(0)
+	_reveal_cash.add_theme_color_override("font_color", UiTheme.GOOD if total > 0 else (UiTheme.BAD if total < 0 else UiTheme.INK_SOFT))
 	_show_overlay(_reveal_panel)
-	sfx.play(&"coin" if reveal.cash_delta > 0 else (&"fine" if reveal.cash_delta < 0 else &"click"))
-	_pop(_reveal_panel)
+	# Shown only once the stamp has landed; the rules have already settled.
+	_reveal_panel.modulate.a = 0.0
+	_dimmer.modulate.a = 0.0
+	_reveal_tween = create_tween()
+	_reveal_tween.tween_interval(0.62)
+	_reveal_tween.tween_property(_dimmer, "modulate:a", 1.0, 0.15)
+	_reveal_tween.tween_callback(func() -> void:
+		_reveal_panel.modulate.a = 1.0
+		_pop(_reveal_panel)
+		_celebrate(reveal, real, good, total))
+
+
+func _celebrate(reveal: RevealResult, real: bool, good: bool, total: int) -> void:
+	_reveal_art.bump(1.0)
+	var tween := create_tween()
+	if real:
+		tween.tween_property(_reveal_art, "glory", 1.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		tween.tween_property(_reveal_art, "sticker", 1.0, 0.22).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_method(func(v: float) -> void: _reveal_cash.text = _money(roundi(v)), 0.0, float(total), 0.55)
+	var at := size / 2.0 + Vector2(-260, 0)
+	if total > 0:
+		sfx.play(&"coin", 1.0 + 0.04 * mini(reveal.streak, 10))
+		var home := _cash_icon.global_position - global_position + _cash_icon.size / 2.0
+		_fx.burst(&"coin", at, clampi(total / 9, 2, 26), UiTheme.SUN, 720.0, home)
+	elif total < 0:
+		sfx.play(&"fine")
+		_shake(9.0)
+	if real and good:
+		_fx.burst(&"spark", at, 16, UiTheme.SUN, 620.0)
+	if reveal.order_bonus > 0:
+		sfx.play(&"bell")
+		_fx.burst(&"confetti", size * Vector2(0.5, 0.25), 40, Color.WHITE, 800.0)
+	if reveal.chip_earned:
+		sfx.play(&"chip")
+	elif reveal.streak >= 2:
+		sfx.play(&"streak", 0.9 + 0.07 * mini(reveal.streak, 8))
+	if good:
+		_set_status(["Knew it.", "We are so good at this.", "I would have said the same. After you.", "Textbook. We should write a textbook."].pick_random(), Pebble.Mood.HAPPY)
+	else:
+		_set_status(["We don't talk about that one.", "In my defence, I am also a rock.", "Everybody gets one. That was ours."].pick_random(), Pebble.Mood.SAD)
+
+
+func _note(text: String, colour: Color) -> void:
+	var p := UiTheme.panel(colour, 8, 8)
+	_reveal_notes.add_child(p)
+	UiTheme.label(p, text, 17, UiTheme.INK, true, true)
+
+
+static func _money(v: int) -> String:
+	return ("+$%d" if v > 0 else ("-$%d" if v < 0 else "$%d")) % absi(v)
 
 
 func _on_market_ended(summary: MarketSummary) -> void:
-	sfx.play(&"fanfare" if summary.succeeded() else &"fail")
-	var title := "Market cleared! " if summary.succeeded() else "Market failed. "
-	_summary_title.text = title + "%s (stage %d of %d)" % [summary.market_name, summary.stage_number, summary.stage_count]
-	_summary_title.add_theme_color_override("font_color", Color(0.5, 0.95, 0.5) if summary.succeeded() else Color(1.0, 0.5, 0.45))
+	_summary_title.text = "%s: %s" % [summary.market_name, "cleared!" if summary.succeeded() else "failed"]
+	_summary_title.add_theme_color_override("font_color", UiTheme.GOOD if summary.succeeded() else UiTheme.BAD)
+	_summary_strip.show_marks(session.run.call_log.slice(maxi(0, session.run.call_log.size() - summary.specimens_classified)))
 	var lines := PackedStringArray()
-	lines.append(summary.reason)
-	lines.append("Profit $%d of $%d target. Cash now: $%d." % [summary.profit, summary.target, summary.cash_end])
-	lines.append("Sales $%d + scrap $%d + bonuses $%d − tools & time $%d − auctions $%d − penalties $%d = $%d" % [
-		summary.sales, summary.scrap, summary.bonuses, summary.tool_purchases + summary.allowance_purchases, summary.acquisition_costs, summary.penalties, summary.profit])
-	lines.append("Specimens: %d (%d correct, %d fakes certified, %d real ones rejected). Tests: %d." % [
-		summary.specimens_classified, summary.correct, summary.false_certifications, summary.false_rejections, summary.tests_performed])
-	if summary.specimens_damaged > 0:
-		lines.append("Damaged: %d specimen(s), %d destroyed. Value lost on real rocks: $%d." % [
-			summary.specimens_damaged, summary.specimens_destroyed, summary.damage_value_lost])
-	lines.append("Research earned: %d (kept forever). Reputation %+d." % [summary.research_earned, summary.reputation_delta])
-	if not summary.discovered_materials.is_empty():
-		lines.append("New materials: %s" % ", ".join(summary.discovered_materials))
+	lines.append("%s  Profit %s of $%d." % [summary.reason, _plain_money(summary.profit), summary.target])
+	lines.append("Sales $%d, scrap $%d, orders $%d. Fines $%d, auctions $%d, tools and time $%d." % [
+		summary.sales, summary.scrap, summary.bonuses, summary.penalties, summary.acquisition_costs, summary.tool_purchases + summary.allowance_purchases])
+	lines.append("%d of %d calls right with %d tests.%s" % [summary.correct, summary.specimens_classified, summary.tests_performed,
+		" Damage cost you $%d." % summary.damage_value_lost if summary.damage_value_lost > 0 else ""])
+	if daily_day == 0:
+		lines.append("Research +%d, reputation %+d.%s" % [summary.research_earned, summary.reputation_delta,
+			" New materials: %s." % ", ".join(summary.discovered_materials) if not summary.discovered_materials.is_empty() else ""])
 	var more := not summary.ends_run
 	if more:
 		var next := session.run_definition.stages[session.stage_index + 1]
-		lines.append("")
 		if session.uses_milestones():
-			lines.append("Next: %s. Reach $%d total run profit (you have $%d). Your cash comes with you; allowance resets." % [next.label(), next.target(), session.run_profit()])
+			lines.append("Next: %s. Reach $%d run profit (you have %s)." % [next.label(), next.target(), _plain_money(session.run_profit())])
 		else:
-			lines.append("Next: %s. Target $%d. Your cash comes with you; allowance resets." % [next.label(), next.target()])
+			lines.append("Next: %s. Target $%d." % [next.label(), next.target()])
 	_summary_text.text = "\n".join(lines)
 	_refresh_perk_offer()
 	_next_stage_button.visible = more
 	_play_again_button.visible = not more
 	# The reveal of the last specimen shows first; the summary follows after Continue.
 	if not _reveal_panel.visible:
-		_show_overlay(_summary_panel)
+		_show_summary()
+
+
+static func _plain_money(v: int) -> String:
+	return "-$%d" % absi(v) if v < 0 else "$%d" % v
+
+
+func _show_summary() -> void:
+	_show_overlay(_summary_panel)
+	_dimmer.modulate.a = 1.0
+	_pop(_summary_panel)
+	var won := session.summary != null and session.summary.succeeded()
+	sfx.play(&"fanfare" if won else &"fail")
+	if won:
+		for x: float in [0.2, 0.5, 0.8]:
+			_fx.burst(&"confetti", size * Vector2(x, 0.35), 40, Color.WHITE, 1000.0)
+	_set_status("We did it! Drinks are on you. I can't drink." if won else "Well. The parking was free, at least.", Pebble.Mood.HAPPY if won else Pebble.Mood.SAD)
+	for i in _perk_row.get_child_count():
+		var b := _perk_row.get_child(i) as Control
+		b.modulate.a = 0.0
+		create_tween().tween_property(b, "modulate:a", 1.0, 0.25).set_delay(0.25 + 0.12 * i)
 
 
 func _refresh_perk_offer() -> void:
@@ -505,19 +870,9 @@ func _refresh_perk_offer() -> void:
 	var offer := session.perk_offer_views()
 	_perk_box.visible = not offer.is_empty()
 	for v in offer:
-		var b := Button.new()
-		b.name = "Perk_%s" % v.perk_id
-		b.custom_minimum_size = Vector2(280, 150)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var text := "%s\n[%s · %s]\n%s" % [v.display_name, v.rarity, v.playstyle, v.description]
-		if not v.downside.is_empty():
-			text += "\nBut: " + v.downside
-		b.text = text
+		var b := PerkCard.create(v)
 		b.pressed.connect(_on_choose_perk.bind(v.perk_id))
 		_perk_row.add_child(b)
-		b.pivot_offset = b.custom_minimum_size / 2.0
-		b.scale = Vector2(0.7, 0.7)
-		create_tween().tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.08 * _perk_row.get_child_count())
 	_next_stage_button.disabled = not offer.is_empty()
 
 
@@ -530,49 +885,80 @@ func _on_choose_perk(perk_id: StringName) -> void:
 func _on_perk_chosen(view: PerkView) -> void:
 	sfx.play(&"perk")
 	_refresh_perk_offer()
-	_set_status("Perk chosen: %s." % view.display_name)
+	_fx.float_text(view.display_name, size / 2.0, UiTheme.SUN, 54)
+	_set_status("%s. Good pick. I was going to say that." % view.display_name, Pebble.Mood.HAPPY)
 
 
 func _on_run_ended(run_summary: RunSummary) -> void:
 	# GDD §16.3 #10-11: run completion / run failure.
-	_summary_title.text = ("RUN COMPLETE! " if run_summary.completed else "RUN OVER. ") + _summary_title.text
-	_summary_title.add_theme_color_override("font_color", UiTheme.GOLD if run_summary.completed else UiTheme.BAD)
-	var lines := PackedStringArray([_summary_text.text, ""])
-	lines.append("RUN %s: %d of %d markets cleared. Run profit $%d." % [
-		"COMPLETE" if run_summary.completed else "OVER", run_summary.stages_cleared, run_summary.stages_total, run_summary.total_profit])
-	lines.append("Research earned this run: %d (you have %d to spend in the Workshop)." % [run_summary.research_earned, session.profile.research_points])
-	lines.append("Savings: +$%d banked (total $%d)." % [run_summary.savings_banked, run_summary.savings_total])
-	if not run_summary.perks.is_empty():
-		lines.append("Perks this run: %s." % ", ".join(run_summary.perks))
-	if run_summary.auctions_bought > 0:
-		lines.append("Auctions: %d bought, net %s$%d." % [run_summary.auctions_bought, "+" if run_summary.auction_net >= 0 else "-", absi(run_summary.auction_net)])
+	_summary_strip.show_marks(run_summary.call_log)
+	if daily_day > 0:
+		_summary_title.text = "Daily Dig: %s" % _plain_money(run_summary.total_profit)
+		_share_button.visible = true
+		_play_again_button.text = "Practice again"
+		_summary_text.text += "\n" + ("That was today's scored try. Same rocks for everyone; new ones tomorrow." if daily_scored
+			else "Practice run: today's score was already set.")
+		return
+	_summary_title.text = ("RUN COMPLETE! " if run_summary.completed else "RUN OVER. ") + "%d of %d markets cleared" % [run_summary.stages_cleared, run_summary.stages_total]
+	var lines := PackedStringArray([_summary_text.text])
+	lines.append("Whole run: %s profit, best streak %d. You have %d research to spend in the Workshop." % [
+		_plain_money(run_summary.total_profit), run_summary.best_streak, session.profile.research_points])
+	if run_summary.savings_banked > 0:
+		lines.append("Savings: +$%d banked (total $%d)." % [run_summary.savings_banked, run_summary.savings_total])
 	_summary_text.text = "\n".join(lines)
 
 
 func _on_stage_started(number: int, count: int) -> void:
 	_clear_clues()
 	_refresh_all()
-	if number > 1 and _fade != null:
-		# GDD §16.4: market transition.
-		_fade_label.text = "%s\nStage %d of %d" % [session.stage_label(), number, count]
-		_fade.visible = true
-		_fade.modulate.a = 1.0
-		var tween := create_tween()
-		tween.tween_interval(0.6)
-		tween.tween_property(_fade, "modulate:a", 0.0, 0.6)
-		tween.tween_callback(func() -> void: _fade.visible = false)
 	if number > 1:
+		# GDD §16.4: market transition.
+		_fade_label.text = session.stage_label()
+		var note := "Market %d of %d" % [number, count]
+		if session.twist != null:
+			note += "\n\nToday: %s\n%s\n%s %s" % [session.twist.display_name, session.twist.description, session.twist.upside, session.twist.catch_text]
+		_fade_note.text = note
+		_fade.visible = true
+		_fade.position.y = 0.0
+		_lift_shutter(4.0 if session.twist != null else 1.2)
+		sfx.play(&"bell")
 		if session.uses_milestones():
-			_set_status("Stage %d of %d: %s. Reach $%d run profit: $%d more to go." % [number, count, session.stage_label(), session.stage_goal(), session.profit_target()])
+			_set_status("Reach $%d run profit: $%d more to go." % [session.stage_goal(), session.profit_target()])
 		else:
-			_set_status("Stage %d of %d: %s. Target $%d." % [number, count, session.stage_label(), session.profit_target()])
+			_set_status("Target: $%d." % session.profit_target())
+		if number == 2 and session.chips_active() and int(session.profile.best_stats.get("runs_started", 0)) <= 3:
+			_set_status("New: %d more right calls in a row and you earn a Double Down chip!" % session.calls_to_next_chip(), Pebble.Mood.SMUG)
+
+
+# --- Hints -----------------------------------------------------------------------
+
+## Pebble explains the basics during a player's first two runs.
+func _welcome() -> void:
+	if daily_day > 0:
+		_set_status("Daily Dig! Everyone gets these exact rocks today. %s" % ("This try counts." if daily_scored else "You've had your scored try, so this is practice."))
+	elif _teaching():
+		_set_status("Hi! I'm Pebble. Some of these rocks are fake. Grab a free sample and let's find out which.", Pebble.Mood.HAPPY)
+	else:
+		_set_status("Morning! Reach $%d and we can pack up." % session.stage_goal(), Pebble.Mood.HAPPY)
+
+
+func _teaching() -> bool:
+	return daily_day == 0 and int(session.profile.best_stats.get("runs_started", 0)) <= 2
+
+
+func _hint(step: int, text: String) -> void:
+	if _teaching() and _hint_step < step:
+		_hint_step = step
+		_set_status(((_status.text + " ") if _damage != null else "") + text)
 
 
 # --- Refresh ---------------------------------------------------------------------
 
 func _refresh_all() -> void:
+	_backdrop.time_of_day = session.stage_index if session.stage_count() > 1 else 1
 	_refresh_top_bar()
 	_refresh_auctions()
+	_refresh_order()
 	_refresh_specimen()
 	_refresh_tools()
 	_refresh_actions()
@@ -588,71 +974,118 @@ func _refresh_top_bar() -> void:
 		profit = session.run_profit()
 		target = session.stage_goal()
 		profit_name = "Run profit"
-	_market_label.text = "%s (%d/%d)" % [session.stage_label(), session.stage_number(), session.stage_count()]
-	_cash_label.text = "Cash $%d" % _shown_cash
-	_profit_label.text = "%s $%d / $%d" % [profit_name, profit, target]
+	_market_label.text = session.stage_label()
+	_cash_label.text = "Cash %s" % _plain_money(_shown_cash)
+	_profit_label.text = "%s %s / $%d" % [profit_name, _plain_money(profit), target]
 	_profit_bar.max_value = maxi(1, target)
 	create_tween().tween_property(_profit_bar, "value", float(clampi(profit, 0, target)), 0.35)
 	_allowance_label.text = "Allowance %d" % session.run.allowance
-	_buy_allowance_button.text = "+1 allowance ($%d)" % session.allowance_price()
+	_allowance_label.add_theme_color_override("font_color", UiTheme.BAD_BRIGHT if session.run.allowance <= 5 else UiTheme.PAPER)
+	_buy_allowance_button.text = "+1 for $%d" % session.allowance_price()
 	_buy_allowance_button.disabled = not session.can_buy_allowance().ok
-	_samples_label.text = "Free samples %d" % (session.market.free_sample_limit - session.free_samples_used)
+	var samples := session.market.free_sample_limit - session.free_samples_used
+	_samples_label.text = "%d free sample%s left" % [samples, "" if samples == 1 else "s"]
 	_rep_label.text = "Reputation %d" % session.profile.reputation
 	_research_label.text = "Research %d" % session.profile.research_points
+	_refresh_streak()
 	var names := PackedStringArray()
 	for v in session.active_perk_views():
 		names.append(v.display_name)
-	_perks_label.text = "Perks: " + (", ".join(names) if not names.is_empty() else "none yet (clear a market to pick one)")
+	_perks_label.text = "Market %d of %d" % [session.stage_number(), session.stage_count()] if names.is_empty() else "Perks: " + ", ".join(names)
+	_perks_label.tooltip_text = _perks_label.text
 
 
+func _refresh_streak() -> void:
+	var streak := session.run.streak
+	_flame.level = clampf(streak / 5.0, 0.0, 1.0)
+	_streak_label.text = "%d in a row" % streak if streak > 0 else "No streak"
+	while _chip_icons.size() < session.max_chips():
+		var icon := UiIcon.create(&"chip", 40)
+		_streak_box.add_child(icon)
+		_chip_icons.append(icon)
+	for i in _chip_icons.size():
+		_chip_icons[i].visible = session.chips_active()
+		_chip_icons[i].level = 1.0 if i < session.run.chips else 0.0
+	_streak_hint.text = "best this run: %d" % session.run.best_streak
+	if session.chips_active():
+		_streak_hint.text = "chips full" if session.run.chips >= session.max_chips() else "%d more for a chip" % session.calls_to_next_chip()
+
+
+## Keeps the cards of lots that are still there, so nothing flickers.
 func _refresh_auctions() -> void:
 	if _auction_list == null or session == null:
 		return
+	var known := {}
 	for child in _auction_list.get_children():
-		child.queue_free()
+		if child is LotCard:
+			known[(child as LotCard).lot_id] = child
+		else:
+			child.queue_free()
 	var views := session.auction_views()
+	var fresh_board := known.is_empty()
+	var keep := {}
+	for i in views.size():
+		var v := views[i]
+		var card: LotCard = known.get(v.lot_id)
+		# Lot numbers restart in every market, so check it is the same lot.
+		if card != null and card.get_meta("stage", 0) != session.stage_number():
+			card = null
+		if card == null:
+			card = LotCard.create(v)
+			card.set_meta("stage", session.stage_number())
+			card.buy_pressed.connect(_on_buy_lot)
+			_auction_list.add_child(card)
+			if not fresh_board:
+				card.modulate.a = 0.0
+				create_tween().tween_property(card, "modulate:a", 1.0, 0.4)
+		else:
+			card.update_from(v)
+		keep[card] = true
+	for child in _auction_list.get_children():
+		if not keep.has(child):
+			_auction_list.remove_child(child)
+			child.queue_free()
+	for i in views.size():
+		for child in _auction_list.get_children():
+			if (child as LotCard).lot_id == views[i].lot_id:
+				_auction_list.move_child(child, i)
 	if views.is_empty():
-		_label(_auction_list, "No lots today.", 18)
-	for v in views:
-		_auction_list.add_child(_lot_card(v))
+		UiTheme.label(_auction_list, "No lots today.", 18)
 
 
-func _lot_card(v: AuctionLotView) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.name = "Lot_%s" % v.lot_id
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.27, 0.22, 0.17)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", style)
-	var box := VBoxContainer.new()
-	panel.add_child(box)
-	var head := _label(box, v.public_name, 20)
-	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var claim := _label(box, "Seller claims: %s" % v.claimed_name, 16)
-	claim.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var note := _label(box, v.seller_note, 15)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.modulate = Color(1, 1, 1, 0.65)
-	var b := _button(box, "Buy for $%d (%d allowance)" % [v.price, v.allowance_cost], _on_buy_lot.bind(v.lot_id))
-	b.name = "Buy"
-	b.disabled = not v.can_buy
-	b.tooltip_text = v.blocked_reason
-	return panel
+func _refresh_order() -> void:
+	var o := session.order
+	_order_panel.visible = o != null
+	_twist_panel.visible = session.twist != null
+	if session.twist != null:
+		_twist_label.text = "%s\n%s %s" % [session.twist.display_name, session.twist.upside, session.twist.catch_text]
+	if o == null:
+		return
+	_order_title.text = o.customer_name
+	_order_text.text = o.thanks if o.filled else o.request
+	_order_bonus.text = "Paid $%d. Order filled!" % o.bonus if o.filled else "+$%d · real, condition %d%% or better" % [o.bonus, roundi(o.min_condition * 100.0)]
+	_order_bonus.add_theme_color_override("font_color", UiTheme.GOOD if o.filled else UiTheme.BAD)
+	if _order_art.appearance_id != o.appearance_id:
+		_order_art.show_look(o.appearance_id, "wanted")
 
 
 func _refresh_specimen() -> void:
-	var view := session.current_view()
-	_art.show_specimen(view)
-	if view == null:
-		_specimen_name.text = "No specimen"
-		_specimen_info.text = "Get a free sample to start appraising."
-		_history_label.text = ""
+	if _holding:
 		return
+	var view := session.current_view()
+	if view == null:
+		_art.show_specimen(null)
+		_art.empty_text = "" if session.is_over() else "What's next?"
+		_specimen_name.text = "Empty table"
+		_specimen_info.text = "Get a free sample, or buy a lot."
+		return
+	_art.show_specimen(view)
 	_specimen_name.text = view.public_name
-	_specimen_info.text = "%s\nCondition %d%% (%s) · %s" % [view.public_description, roundi(view.condition * 100.0), view.condition_label,
-		"Free sample" if view.acquired_from == GameEnums.AcquisitionSource.FREE_SAMPLE else "Auction"]
-	_history_label.text = "Tests so far: %s" % (", ".join(view.tests_performed) if not view.tests_performed.is_empty() else "none")
+	_specimen_info.text = "%s, condition %d%%%s" % [view.condition_label, roundi(view.condition * 100.0),
+		"" if view.acquired_from == GameEnums.AcquisitionSource.FREE_SAMPLE else ", from the auction"]
+	var wanted := session.order != null and session.order.matches(view.appearance_id, view.condition)
+	if wanted:
+		_specimen_info.text += ". %s wants one!" % session.order.customer_name
 
 
 func _refresh_tools() -> void:
@@ -660,7 +1093,7 @@ func _refresh_tools() -> void:
 	if _tool_cards.is_empty():
 		for v in views:
 			var card := ToolCard.create(v)
-			card.pressed.connect(_on_tool_selected.bind(v.tool_id))
+			card.pressed.connect(_on_tool_card_pressed.bind(v.tool_id))
 			_tool_list.add_child(card)
 			_tool_cards[v.tool_id] = card
 	for v in views:
@@ -670,7 +1103,8 @@ func _refresh_tools() -> void:
 
 func _refresh_tool_detail() -> void:
 	if _selected_tool == &"":
-		_tool_detail.text = "Select a tool to see what it does."
+		_tool_detail.text = "Pick a tool to see what it can tell you. Tools with a risk can chip the rock: it sells for less, but the damage may show what's inside."
+		_use_tool_button.text = "Use tool"
 		_use_tool_button.disabled = true
 		_buy_copy_button.visible = false
 		return
@@ -678,30 +1112,26 @@ func _refresh_tool_detail() -> void:
 		if v.tool_id != _selected_tool:
 			continue
 		var lines := PackedStringArray()
-		lines.append(v.display_name)
 		lines.append(v.description)
-		lines.append("Examines: %s. Each use: %s and %d allowance." % [", ".join(v.examines),
-			"no wear" if v.wear_per_use == 0 else "%d durability" % v.wear_per_use, v.allowance_cost])
-		if v.owned:
-			lines.append("Uses left: %d. A new copy costs $%d and adds %d uses." % [v.uses_left, v.copy_price, v.uses_per_copy])
+		lines.append("Reads %s. Uses %d allowance." % [", ".join(v.examines).to_lower(), v.allowance_cost])
+		if v.risks_damage:
+			lines.append("About %d%% chance to chip the rock." % roundi(v.damage_chance * 100.0))
 		var perks := PackedStringArray()
 		if v.allowance_saver_chance > 0.0:
-			perks.append("%d%% chance to use no allowance" % roundi(v.allowance_saver_chance * 100.0))
+			perks.append("%d%% no allowance used" % roundi(v.allowance_saver_chance * 100.0))
 		if v.no_wear_chance > 0.0:
-			perks.append("%d%% chance a use doesn't wear it" % roundi(v.no_wear_chance * 100.0))
+			perks.append("%d%% no wear" % roundi(v.no_wear_chance * 100.0))
 		if v.peek_chance > 0.0:
-			perks.append("%d%% chance to see inside without damage" % roundi(v.peek_chance * 100.0))
-		if v.upgrade_level > 0:
-			lines.append("Upgrades: %d level(s)%s" % [v.upgrade_level, (". " + ", ".join(perks)) if not perks.is_empty() else ""])
-		if v.risks_damage:
-			lines.append("Risky: about %d%% chance to damage the specimen (more for fragile ones). A damaged rock sells for less, but damage can also expose what's inside." % roundi(v.damage_chance * 100.0))
+			perks.append("%d%% see inside without damage" % roundi(v.peek_chance * 100.0))
+		if not perks.is_empty():
+			lines.append("Mastery %d: %s." % [v.upgrade_level, ", ".join(perks)])
 		if not v.usable_now and session.has_specimen():
-			lines.append("Can't use now: %s" % v.blocked_reason)
+			lines.append("Can't use now: %s." % v.blocked_reason)
 		_tool_detail.text = "\n".join(lines)
 		_use_tool_button.disabled = not v.usable_now
-		_use_tool_button.text = "Use %s" % v.display_name
+		_use_tool_button.text = "Use it"
 		_buy_copy_button.visible = v.owned
-		_buy_copy_button.text = "Buy a copy: $%d (+%d uses)" % [v.copy_price, v.uses_per_copy]
+		_buy_copy_button.text = "New copy $%d\n+%d uses" % [v.copy_price, v.uses_per_copy]
 		_buy_copy_button.disabled = not session.can_buy_tool_copy(v.tool_id).ok
 
 
@@ -709,8 +1139,11 @@ func _refresh_actions() -> void:
 	var has := session.has_specimen()
 	var over := session.is_over()
 	_sample_button.disabled = not session.can_acquire_free_sample().ok
+	_sample_button.visible = not has
+	_decide_row.visible = has
 	_rock_button.disabled = not has or over
 	_fake_button.disabled = not has or over
+	_refresh_double()
 	_leave_button.visible = session.target_reached_once and not over
 	_leave_button.disabled = not session.can_leave().ok
 	_close_button.visible = not over and not _leave_button.visible
@@ -718,6 +1151,55 @@ func _refresh_actions() -> void:
 	if not session.can_close_market().ok:
 		_confirm_close = false
 		_close_button.text = "Close market"
+
+
+func _refresh_double() -> void:
+	_double_button.visible = session.chips_active() and session.run.chips > 0
+	if not _double_button.visible:
+		_double_button.set_pressed_no_signal(false)
+	var on := _double_button.button_pressed
+	UiTheme.paint(_double_button, UiTheme.VIOLET if on else Color("c9b8ff"), Color.WHITE if on else UiTheme.INK)
+	_rock_button.text = "CERTIFY x2\nDouble or bust" if on else "CERTIFY\nIt's a rock"
+	_double_button.tooltip_text = "Spend a chip on this rock: certify it and the sale doubles, but so does the fine. Shortcut: D"
+
+
+# --- Input -----------------------------------------------------------------------
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or session == null or workshop != null:
+		return
+	if _fade.visible:
+		if key.keycode == KEY_SPACE:
+			_lift_shutter()
+		return
+	if _reveal_panel.visible:
+		if key.keycode == KEY_SPACE and _reveal_panel.modulate.a > 0.9:
+			_close_overlays()
+		return
+	if _summary_panel.visible:
+		return
+	match key.keycode:
+		KEY_SPACE:
+			if not session.has_specimen():
+				_on_get_sample()
+		KEY_E:
+			if not _use_tool_button.disabled:
+				_on_use_tool()
+		KEY_C:
+			_on_decide(GameEnums.Classification.ROCK)
+		KEY_X:
+			_on_decide(GameEnums.Classification.FAKE)
+		KEY_D:
+			if _double_button.is_visible_in_tree():
+				_double_button.button_pressed = not _double_button.button_pressed
+				_on_double_toggled()
+		_:
+			var i := key.keycode - KEY_1
+			if i >= 0 and i < _tool_list.get_child_count():
+				var card := _tool_list.get_child(i) as ToolCard
+				if not card.disabled:
+					_on_tool_card_pressed(card.tool_id)
 
 
 # --- Overlays --------------------------------------------------------------------
@@ -729,22 +1211,30 @@ func _on_cash_changed(cash: int) -> void:
 	_last_cash = cash
 	if delta == 0:
 		return
-	_cash_label.add_theme_color_override("font_color", UiTheme.GOOD if delta > 0 else UiTheme.BAD)
+	_cash_label.add_theme_color_override("font_color", UiTheme.GOOD_BRIGHT if delta > 0 else UiTheme.BAD_BRIGHT)
 	var tween := create_tween()
 	tween.tween_method(func(v: float) -> void:
 		_shown_cash = roundi(v)
-		_cash_label.text = "Cash $%d" % _shown_cash, float(_shown_cash), float(cash), 0.4)
+		_cash_label.text = "Cash %s" % _plain_money(_shown_cash), float(_shown_cash), float(cash), 0.4)
 	tween.tween_callback(func() -> void:
 		_shown_cash = cash
-		_cash_label.text = "Cash $%d" % cash
-		_cash_label.remove_theme_color_override("font_color"))
+		_cash_label.text = "Cash %s" % _plain_money(cash)
+		_cash_label.add_theme_color_override("font_color", UiTheme.SUN))
 	_refresh_top_bar()
+
+
+func _shake(power: float) -> void:
+	var tween := create_tween()
+	for i in 6:
+		var p := power * (1.0 - i / 6.0)
+		tween.tween_property(_stage_root, "position", Vector2(randf_range(-p, p), randf_range(-p, p)), 0.035)
+	tween.tween_property(_stage_root, "position", Vector2.ZERO, 0.035)
 
 
 func _pop(panel: Control) -> void:
 	panel.pivot_offset = panel.size / 2.0
-	panel.scale = Vector2(0.85, 0.85)
-	create_tween().tween_property(panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	panel.scale = Vector2(0.8, 0.8)
+	create_tween().tween_property(panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## D15: the Workshop opens on top of the market at any time; mastery bought
@@ -773,9 +1263,14 @@ func _show_overlay(panel: PanelContainer) -> void:
 
 
 func _close_overlays() -> void:
+	_holding = false
+	if _reveal_tween != null:
+		_reveal_tween.kill()
+	_stamp.clear()
 	_reveal_panel.visible = false
 	if session.is_over():
-		_show_overlay(_summary_panel)
+		_refresh_specimen()
+		_show_summary()
 		return
 	_dimmer.visible = false
 	_summary_panel.visible = false
@@ -785,8 +1280,12 @@ func _close_overlays() -> void:
 
 func _clear_clues() -> void:
 	for c in _clue_box.get_children():
+		_clue_box.remove_child(c)
 		c.queue_free()
 
 
-func _set_status(text: String) -> void:
-	_status.text = text
+func _set_status(text: String, mood: Pebble.Mood = Pebble.Mood.CALM) -> void:
+	# Refusals from the rules come as lower-case fragments.
+	_status.text = text.left(1).to_upper() + text.substr(1)
+	if not text.is_empty():
+		_pebble.react(mood, clampf(text.length() * 0.025, 0.4, 1.6))

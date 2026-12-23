@@ -14,45 +14,105 @@ func _ready() -> void:
 		profile = SaveManager.profile
 	theme = UiTheme.build(20)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	UiTheme.background(self)
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 32)
-	add_child(margin)
+	var stall := StallBackdrop.new()
+	stall.time_of_day = 0
+	stall.table_line = 0.34
+	stall.awning = 0.0
+	stall.liveliness = 0.3
+	add_child(stall)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 16)
-	margin.add_child(root)
-	var title := Label.new()
-	title.text = "Collection & records"
-	title.add_theme_font_size_override("font_size", 44)
-	root.add_child(title)
+	UiTheme.margins(self, 32).add_child(root)
+	var plank := UiTheme.panel(Color("3b2d5c"), 16)
+	root.add_child(plank)
+	UiTheme.label(plank, "Collection", 42, UiTheme.SUN, true)
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_tabs)
 	var reg := Content.get_registry()
-	_tab("Materials", material_lines(reg, profile))
-	_tab("Specimens", specimen_lines(reg, profile))
+	_materials_tab(reg)
+	_specimens_tab(reg)
 	_tab("Tool rack", tool_lines(reg, profile))
 	_tab("Records", record_lines(profile))
-	var back := Button.new()
-	back.text = "Back to menu"
-	back.custom_minimum_size = Vector2(260, 56)
-	back.pressed.connect(func() -> void: back_requested.emit())
-	root.add_child(back)
+	UiTheme.button(root, "Back to menu", func() -> void: back_requested.emit(), UiTheme.SUN, 58).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 
 func _tab(title: String, lines: PackedStringArray) -> void:
+	var box := _scroller(title)
+	for line in lines:
+		UiTheme.label(box, line, 22, UiTheme.INK, false, true)
+
+
+func _scroller(title: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = title
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var label := Label.new()
-	label.name = "Text"
-	label.text = "\n".join(lines)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(label)
 	_tabs.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 12)
+	scroll.add_child(box)
+	return box
+
+
+## One card per material; undiscovered ones are a question mark.
+func _materials_tab(reg: ContentRegistry) -> void:
+	var box := _scroller("Materials")
+	var lines := material_lines(reg, profile)
+	UiTheme.label(box, lines[0].strip_edges(), 24, UiTheme.INK, true)
+	var flow := _flow(box)
+	var ids: Array = reg.materials.keys()
+	ids.sort()
+	for i in ids.size():
+		var look: AppearanceDefinition = null
+		if profile.discovered_materials.has(String(ids[i])):
+			for sp: SpecimenDefinition in reg.specimens.values():
+				if sp.material.id == ids[i]:
+					look = sp.appearance
+		_card(flow, look, lines[i + 1].trim_prefix("• "))
+
+
+func _specimens_tab(reg: ContentRegistry) -> void:
+	var box := _scroller("Specimens")
+	var lines := specimen_lines(reg, profile)
+	if profile.collection.is_empty():
+		UiTheme.label(box, lines[0], 22)
+		return
+	var flow := _flow(box)
+	var ids: Array = profile.collection.keys()
+	ids.sort()
+	for i in ids.size():
+		var def := reg.get_specimen(StringName(ids[i]))
+		_card(flow, def.appearance if def != null else null, lines[i].trim_prefix("• "))
+
+
+func _flow(box: VBoxContainer) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 16)
+	flow.add_theme_constant_override("v_separation", 16)
+	box.add_child(flow)
+	return flow
+
+
+func _card(flow: HFlowContainer, look: AppearanceDefinition, text: String) -> void:
+	var card := UiTheme.panel(Color("d9f2ea") if look != null else UiTheme.PAPER_DIM, 12, 10)
+	card.custom_minimum_size = Vector2(336, 268)
+	flow.add_child(card)
+	var box := VBoxContainer.new()
+	card.add_child(box)
+	if look != null:
+		var art := SpecimenArt.new()
+		art.still = true
+		art.show_turntable = false
+		art.custom_minimum_size = Vector2(0, 150)
+		art.appearance_id = look.id
+		art.visual_variant = look.visual_variants[0]
+		box.add_child(art)
+	else:
+		var q := UiTheme.label(box, "?", 96, Color(UiTheme.INK, 0.3), true)
+		q.custom_minimum_size = Vector2(0, 150)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.label(box, text, 18, UiTheme.INK, false, true)
 
 
 static func material_lines(reg: ContentRegistry, p: PlayerProfile) -> PackedStringArray:
@@ -108,6 +168,9 @@ static func record_lines(p: PlayerProfile) -> PackedStringArray:
 		"Runs started: %d" % int(s.get("runs_started", 0)),
 		"Runs completed: %d" % int(s.get("runs_completed", 0)),
 		"Furthest market cleared: %d" % int(s.get("best_stage", 0)),
+		"Longest hot streak: %d right calls" % int(s.get("best_streak", 0)),
+		"Customer orders filled: %d" % int(s.get("orders_filled", 0)),
+		"Best Daily Dig: $%d" % int(s.get("daily_best", 0)),
 		"Reputation: %d" % p.reputation,
 		"Research points: %d" % p.research_points,
 		"Savings: $%d" % p.savings,

@@ -11,6 +11,8 @@ const OBSERVATION: StringName = &"observation"
 const PERKS: StringName = &"perks"
 ## Tool upgrade rolls: allowance saver, free test, peek.
 const UPGRADES: StringName = &"upgrades"
+## Market twists and customer orders.
+const EVENTS: StringName = &"events"
 
 var master_seed: int
 

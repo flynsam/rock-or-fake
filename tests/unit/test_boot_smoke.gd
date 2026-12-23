@@ -110,7 +110,7 @@ func test_market_screen_plays_a_whole_market_without_debug_controls() -> void:
 				copy_button.pressed.emit()
 		if not use_button.disabled:
 			use_button.pressed.emit()
-			assert_gt((screen.get("_clue_box") as VBoxContainer).get_child_count(), 0, "clue card shown")
+			assert_gt((screen.get("_clue_box") as Container).get_child_count(), 0, "clue card shown")
 		rock_button.pressed.emit()
 		assert_true((screen.get("_reveal_panel") as Control).visible, "reveal shown")
 		screen.call("_close_overlays")

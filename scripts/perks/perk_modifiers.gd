@@ -18,10 +18,14 @@ var allowance_bonus: int = 0
 var allowance_price_multiplier: float = 1.0
 
 
-static func from_perks(perks: Array[PerkDefinition]) -> PerkModifiers:
+## `extra` = effects that are not perks (the current market twist).
+static func from_perks(perks: Array[PerkDefinition], extra: Array[PerkEffect] = []) -> PerkModifiers:
 	var m := PerkModifiers.new()
+	var bundles: Array[Array] = [extra]
 	for p in perks:
-		for e in p.effects:
+		bundles.append(p.effects)
+	for bundle in bundles:
+		for e: PerkEffect in bundle:
 			match e.kind:
 				PerkEffect.Kind.REAL_SALE_MULTIPLIER:
 					m.real_sale_multiplier *= e.amount

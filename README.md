@@ -2,20 +2,22 @@
 
 An absurd rock-appraisal roguelite built in **Godot 4.7** (developed and tested on 4.7.2) with typed GDScript.
 
-Current milestone: **one mastery path per tool** (v0.12.1) and fairer hidden odds (v0.12.2). Before that, **Phase 12, balancing** (30 allowance, auctions that pay back, cheaper time, retuned perks; see BALANCING_NOTES.md). Phase 11: **UI and presentation** (theme, sounds, icons, animations, Collection screen). Phase 10: **perks.** After each cleared market you pick 1 of 3 perks for the rest of the run. Earlier: **Phase 9, tool mastery with research.** Open the Workshop any time (even mid-market) to spend research points on tool mastery or to unlock the magnifier, UV flashlight and magnet. You can play one Flea Market from the main menu: take free samples, test them, CERTIFY or REJECT, and try to reach the profit target. A run is 3 markets with run-profit milestones of $300, $600 and $1000.
+Current milestone: **new look, 3D rocks, market twists, customer orders, Double Down and the Daily Dig** (v0.13.0). Before that: **one mastery path per tool** (v0.12.1) and fairer hidden odds (v0.12.2). Before that, **Phase 12, balancing** (30 allowance, auctions that pay back, cheaper time, retuned perks; see BALANCING_NOTES.md). Phase 11: **UI and presentation** (theme, sounds, icons, animations, Collection screen). Phase 10: **perks.** After each cleared market you pick 1 of 3 perks for the rest of the run. Earlier: **Phase 9, tool mastery with research.** Open the Workshop any time (even mid-market) to spend research points on tool mastery or to unlock the magnifier, UV flashlight and magnet. You can play one Flea Market from the main menu: take free samples, test them, CERTIFY or REJECT, and try to reach the profit target. A run is 3 markets with run-profit milestones of $300, $600 and $1000.
 
 ## Running
 
 1. Open `project.godot` in Godot 4.7.x.
-2. Press Play (F5). The main menu opens. **New run** starts the 3-market Flea Market run:
+2. Press Play (F5). The main menu opens. **Open the stall** starts the 3-market Flea Market run:
    - "Get free sample" (costs allowance), pick a tool card then "Use tool" to read a clue,
-   - risky tools (⚠) can damage the specimen: it sells for less, but damage can also expose what's inside,
+   - risky tools (red %) can damage the specimen: it sells for less, but damage can also expose what's inside,
    - or buy a lot on the auction board (cash + 2 allowance; the seller's claim may be a lie),
    - CERTIFY (it's a real rock) or REJECT (it's fake); a wrong CERTIFY costs the full claimed value,
-   - reach the target to unlock Leave; the market also ends when allowance or free samples run out,
+   - reach the target to unlock "Pack up and bank it"; the market also ends when allowance or free samples run out,
    - the market's profit is banked as **Savings**. Spend it in the **Workshop** (main menu or end of market)
      on each tool's own upgrades: steadier, more detailed readings, gentler, cheaper or faster tests.
-3. In debug builds the menu also has **Developer debug scene** (Esc returns). It shows:
+   - keyboard: Space (sample / continue), 1-7 (tools), E (use), C (certify), X (reject), D (Double Down).
+3. **Daily Dig** is one market with the same rocks for everyone and one scored try a day.
+4. In debug builds the menu also has **Developer debug scene** (Esc returns). It shows:
    - boot status (engine, content validation errors, save warnings),
    - Flea Market generation: free samples and auction lots from the real weighted pools, with a reproducible run seed,
    - examination: test the specimen with your tools on a $100 / 20-allowance test run and read the clues,
@@ -55,11 +57,14 @@ scripts/specimen     SpecimenInstance (hidden state), SpecimenFactory, SpecimenG
 scripts/examination  ExaminationService, EvidenceEngine, EvidenceState, Observation, Clue, ExaminationRecord
 scripts/classification ClassificationService, RevealResult
 scripts/economy      Ledger, LedgerEntry, EconomyService
-scripts/market       RunState
+scripts/market       RunState, CallMark
+scripts/events       MarketTwist, CustomerDefinition / CustomerOrder, DailyDig
+scripts/ui           UiTheme, RockMesh (3D rock shapes), Sfx (generated sounds)
+shaders/             cartoon rock and ink outline
 scripts/progression  PlayerProfile (permanent progress)
 scripts/save         SaveCodec (versioned JSON), ProfileStore (safe file I/O)
 scripts/autoload     Content, SaveManager, GameManager
-scenes/              Main + developer DebugScene
+scenes/              Main, menu, market, Workshop, Collection, shared ui/ parts + developer DebugScene
 resources/           all game content as .tres (edit in the Inspector)
 tests/               GUT unit tests + code-built fixtures
 ```

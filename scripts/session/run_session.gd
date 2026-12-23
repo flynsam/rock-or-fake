@@ -30,6 +30,9 @@ signal tools_changed
 signal perk_chosen(view: PerkView)
 ## Suspicious Eyes gave the specimen on the table a free clue.
 signal free_clue_given(view: SpecimenView, clues: Array[Clue])
+## The hot streak or the number of Double Down chips changed.
+signal streak_changed(streak: int, chips: int)
+signal order_filled(order: CustomerOrder)
 
 ## How many perks a cleared market offers (GDD §12).
 const PERK_OFFER_SIZE := 3
@@ -52,6 +55,10 @@ var last_reveal: RevealResult
 var auctions: AuctionHouse
 ## Perks offered after the last cleared market; empty once one is chosen.
 var perk_offer: Array[PerkDefinition] = []
+## What is unusual about the current market, or null.
+var twist: MarketTwist
+## Who is looking for what in the current market, or null.
+var order: CustomerOrder
 
 var _content: ContentRegistry
 var _streams: RngStreams
@@ -386,14 +393,25 @@ func examine(tool_id: StringName) -> ActionResult:
 	return result
 
 
-func classify(decision: GameEnums.Classification) -> ActionResult:
+## `double_down` puts a chip on a CERTIFY: the sale doubles, and so does the
+## fine. Ignored for REJECT (the chip stays in hand).
+func classify(decision: GameEnums.Classification, double_down: bool = false) -> ActionResult:
 	if is_over():
 		return ActionResult.failure(&"market_over", "the market has closed")
-	var result := _classifier.classify(run, profile, market, _current, decision)
+	var use_chip := double_down and decision == GameEnums.Classification.ROCK
+	if use_chip:
+		var check := can_double_down()
+		if not check.ok:
+			return check
+	var result := _classifier.classify(run, profile, market, _current, decision,
+		double_down_multiplier() if use_chip else 1.0)
 	if not result.ok:
 		return result
+	if use_chip:
+		run.chips -= 1
 	_current = null
 	last_reveal = result.data["reveal"]
+	_after_call(last_reveal)
 	cash_changed.emit(run.cash)
 	profit_changed.emit(market_profit(), profit_target())
 	specimen_classified.emit(last_reveal)
@@ -434,6 +452,58 @@ func _sync_tools() -> void:
 	tools_changed.emit()
 
 
+## Can a Double Down chip be put on the specimen on the table?
+func can_double_down() -> ActionResult:
+	if is_over() or _current == null:
+		return ActionResult.failure(&"no_specimen", "nothing on the table")
+	if run.chips <= 0:
+		return ActionResult.failure(&"no_chips", "call %d in a row right to earn a chip" % _content.progression_rules.streak_per_chip)
+	return ActionResult.success()
+
+
+## Do hot streaks earn chips in the current market?
+func chips_active() -> bool:
+	return run_definition.chips_from_stage > 0 and stage_number() >= run_definition.chips_from_stage
+
+
+## Right calls still needed for the next chip.
+func calls_to_next_chip() -> int:
+	var per := _content.progression_rules.streak_per_chip
+	return per - run.streak % per
+
+
+func max_chips() -> int:
+	return _content.progression_rules.max_chips
+
+
+func double_down_multiplier() -> float:
+	return _content.progression_rules.double_down_multiplier
+
+
+## Hot streak, call log and customer order, after a call has settled.
+func _after_call(reveal: RevealResult) -> void:
+	run.call_log.append(CallMark.create(reveal.outcome, reveal.doubled))
+	if reveal.is_correct():
+		run.streak += 1
+		run.best_streak = maxi(run.best_streak, run.streak)
+		profile.best_stats["best_streak"] = maxi(int(profile.best_stats.get("best_streak", 0)), run.streak)
+		if chips_active() and run.streak % _content.progression_rules.streak_per_chip == 0 \
+				and run.chips < _content.progression_rules.max_chips:
+			run.chips += 1
+			reveal.chip_earned = true
+	else:
+		run.streak = 0
+	reveal.streak = run.streak
+	if order != null and reveal.outcome == GameEnums.Outcome.CORRECT_ROCK and order.matches(reveal.appearance_id, reveal.condition):
+		order.filled = true
+		profile.best_stats["orders_filled"] = int(profile.best_stats.get("orders_filled", 0)) + 1
+		reveal.order_bonus = _economy.pay_out(run, GameEnums.LedgerType.BONUS, order.bonus, reveal.specimen_id,
+			"Order for %s" % order.customer_name)
+		reveal.order_thanks = "%s: \"%s\"" % [order.customer_name, order.thanks]
+		order_filled.emit(order)
+	streak_changed.emit(run.streak, run.chips)
+
+
 func perk_offer_views() -> Array[PerkView]:
 	var out: Array[PerkView] = []
 	for p in perk_offer:
@@ -459,15 +529,39 @@ func choose_perk(perk_id: StringName) -> ActionResult:
 	if chosen == null:
 		return ActionResult.failure(&"not_offered", "that perk is not on offer")
 	run.perk_ids.append(chosen.id)
-	var active: Array[PerkDefinition] = []
-	for id in run.perk_ids:
-		active.append(_content.get_perk(id))
-	run.perk_mods = PerkModifiers.from_perks(active)
+	_refresh_modifiers()
 	perk_offer.clear()
 	var view := PerkView.from_definition(chosen)
 	perk_chosen.emit(view)
 	tools_changed.emit()
 	return ActionResult.success({"perk": view})
+
+
+## Perks of the run plus the twist of the current market.
+func _refresh_modifiers() -> void:
+	var active: Array[PerkDefinition] = []
+	for id in run.perk_ids:
+		active.append(_content.get_perk(id))
+	var extra: Array[PerkEffect] = []
+	if twist != null:
+		extra = twist.effects
+	run.perk_mods = PerkModifiers.from_perks(active, extra)
+
+
+## Rolls this market's twist (never the same one twice in a row) and customer.
+func _roll_surprises() -> void:
+	var rng := _streams.stream(RngStreams.EVENTS)
+	var previous := twist
+	twist = null
+	if run_definition.twist_from_stage > 0 and stage_number() >= run_definition.twist_from_stage:
+		var pool := _content.twist_list()
+		if pool.size() > 1:
+			pool.erase(previous)
+		if not pool.is_empty():
+			twist = pool[rng.randi_range(0, pool.size() - 1)]
+	order = CustomerOrder.roll(_content.customer_list(), stage_number(), market, rng) if run_definition.customer_orders else null
+	if twist != null or previous != null:
+		_refresh_modifiers()
 
 
 func leave_market() -> ActionResult:
@@ -502,6 +596,7 @@ func start_next_stage() -> ActionResult:
 func _begin_stage(index: int) -> void:
 	stage_index = index
 	market = run_definition.stages[index].market
+	_roll_surprises()
 	if index > 0:
 		run.stage_ledgers.append(run.ledger)
 		run.ledger = Ledger.new()
@@ -636,6 +731,8 @@ func _end_run(last: MarketSummary) -> void:
 		r.perks.append(v.display_name)
 	r.lucky_doubles = run.lucky_doubles
 	r.reputation_delta = run.reputation_delta
+	r.best_streak = run.best_streak
+	r.call_log = run.call_log.duplicate()
 	r.specimens_acquired = run.specimens_acquired
 	r.free_samples = run.free_samples_taken
 	r.auctions_bought = run.auction_specimen_ids.size()

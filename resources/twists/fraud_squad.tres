@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MarketTwist" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/market_twist.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="E0"]
+script = ExtResource("2")
+kind = 2
+amount = 6.0
+
+[sub_resource type="Resource" id="E1"]
+script = ExtResource("2")
+kind = 3
+amount = 1.5
+
+[resource]
+script = ExtResource("1")
+id = &"fraud_squad"
+display_name = "Fraud squad"
+description = "Two officers in matching raincoats are paying for evidence."
+upside = "Rejected fakes earn 6x scrap."
+catch_text = "Fines are 50% bigger."
+effects = Array[ExtResource("2")]([SubResource("E0"), SubResource("E1")])

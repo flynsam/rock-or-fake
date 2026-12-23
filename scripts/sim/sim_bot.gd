@@ -61,7 +61,8 @@ func play_stage(s: RunSession) -> void:
 			s.close_market() # only unwanted lots left
 			return
 		_examine(s)
-		s.classify(_decide(s))
+		var decision := _decide(s)
+		s.classify(decision, _wants_double(s, decision))
 
 
 func _acquire(s: RunSession) -> bool:
@@ -151,6 +152,13 @@ func _pick_tool(s: RunSession) -> StringName:
 			best_score = score
 			best = v.tool_id
 	return best
+
+
+## Puts a chip on a certify it is very sure about, or when chips would go to waste.
+func _wants_double(s: RunSession, decision: GameEnums.Classification) -> bool:
+	if decision != GameEnums.Classification.ROCK or not s.can_double_down().ok:
+		return false
+	return s.sim_probability_real() * s.current_view().condition >= (0.75 if s.run.chips >= s.max_chips() else 0.88)
 
 
 func _decide(s: RunSession) -> GameEnums.Classification:

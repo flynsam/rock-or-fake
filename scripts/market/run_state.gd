@@ -25,6 +25,13 @@ var perk_mods: PerkModifiers = PerkModifiers.new()
 var seen_looks: Array[StringName] = []
 ## Real sales doubled by Lucky Pebble this run.
 var lucky_doubles: int = 0
+## Right calls in a row, carried across the run's markets.
+var streak: int = 0
+var best_streak: int = 0
+## Double Down chips in hand.
+var chips: int = 0
+## One entry per call, in order, for the end screen and the shareable result.
+var call_log: Array[CallMark] = []
 ## Ledger of the CURRENT stage (stage profit = this ledger). Earlier stages are archived.
 var ledger := Ledger.new()
 var stage_ledgers: Array[Ledger] = []

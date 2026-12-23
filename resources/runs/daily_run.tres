@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RunDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/run_definition.gd" id="1_run"]
+[ext_resource type="Script" path="res://scripts/data/stage_definition.gd" id="2_stage"]
+[ext_resource type="Resource" path="res://resources/markets/flea_market.tres" id="3_flea"]
+
+[sub_resource type="Resource" id="Stage_1"]
+script = ExtResource("2_stage")
+market = ExtResource("3_flea")
+profit_target = 350
+display_name = "Daily Dig"
+
+[resource]
+script = ExtResource("1_run")
+id = &"daily_run"
+display_name = "Daily Dig"
+twist_from_stage = 1
+customer_orders = true
+chips_from_stage = 1
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_1")])

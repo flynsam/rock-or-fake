@@ -10,3 +10,6 @@ research_rare = 10
 research_complete_market = 15
 research_beat_target_50 = 10
 research_full_run = 40
+streak_per_chip = 5
+max_chips = 2
+double_down_multiplier = 2.0

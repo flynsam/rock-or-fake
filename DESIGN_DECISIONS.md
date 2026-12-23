@@ -113,6 +113,17 @@ Sam: "when player is in debt he can't use the tools... instead of it costing mon
 |---|---|
 | E1 | The posterior now includes every damage roll: P(hit or miss | material) from tool chance x fragility, and on a hit the density of the condition lost (or P(destroyed)) from base severity x material severity multiplier x (1 +/- variance). No gameplay data changed; this only makes the hidden odds honest about what the player can already see. |
 
+## v0.13 additions (2026-12-23, Sam: "if you feel anything is needed to make it a hit add them")
+
+Added by Claude on that go-ahead and reported to Sam. No earlier rule was changed or removed. Each one can be switched off in data.
+
+| # | Addition | Switch |
+|---|---|---|
+| V13-1 | **Market twists.** From market 2 each market has one twist with an upside and a catch (6 so far). They reuse perk effects, so the hidden odds stay honest. Never the same twist twice in a row. | `RunDefinition.twist_from_stage` |
+| V13-2 | **Customer orders.** One customer per market wants a look in a given condition; certifying a real one pays a bonus once. The order names a public look only and never hints at what is real. Large orders (from market 2) want undamaged rocks: a reason to own gentle tools. | `RunDefinition.customer_orders` |
+| V13-3 | **Hot streak and Double Down.** 5 right calls in a row earn a chip (max 2, from market 2). A chip doubles the sale, or the fine, of one CERTIFY. | `RunDefinition.chips_from_stage`, `ProgressionRules` |
+| V13-4 | **Daily Dig.** One market, same seed for everyone (UTC day), starter tools, one scored try that counts from the start. Played on a scratch profile: only the daily records are kept. | `daily_run.tres` |
+
 ## Technical decisions
 
 - **State machine:** `GENERATED → LISTED (auction only) → AVAILABLE ⇄ EXAMINING → CLASSIFIED → SOLD`. "Destroyed" is derived from `condition == 0`, not a state. Transitions are enforced in `SpecimenInstance.transition_to`.
@@ -125,6 +136,8 @@ Sam: "when player is in debt he can't use the tools... instead of it costing mon
 - **Damage** = tool base profile × material `fragility` / `severity_multiplier`.
 - **Damage-gated evidence:** `ToolMeasurement.requires_damage` properties are observed only when the test damages the specimen.
 - **Hidden data access:** only through `SpecimenInstance.hidden_*` methods. UI gets `SpecimenView`. Grep for `hidden_` to audit.
-- **RNG:** one run seed, independent named streams (generation, auction, damage, observation, perks).
+- **RNG:** one run seed, independent named streams (generation, auction, damage, observation, perks, events).
 - **Saves:** JSON (not `.tres`, which can carry scripts), versioned, field-by-field validation, temp-file + backup writes, newer-version saves never overwritten.
 - **Autoloads:** only `Content`, `SaveManager`, `GameManager`. Per-run systems are RefCounted services so tests and the simulation can create many isolated runs.
+- **Rock art:** `RockMesh` builds the 3D shape from the public look, visual variant and condition only, so real specimens and imitations are identical on screen.
+- **Animations never hold up rules:** commands settle at once; the UI only delays what is shown.

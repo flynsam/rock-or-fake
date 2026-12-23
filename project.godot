@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Rock or Fake"
 config/description="An absurd rock appraisal roguelite."
-config/version="0.12.2"
+config/version="0.13.0"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

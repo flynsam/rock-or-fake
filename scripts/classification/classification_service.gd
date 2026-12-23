@@ -8,6 +8,7 @@ extends RefCounted
 ##   fake  + FAKE  -> scrap = scrap value × condition
 ##   fake  + ROCK  -> penalty = market rate (100%) × rolled claimed value
 ##   real  + FAKE  -> $0
+## `stake` multiplies the sale and the penalty alike (Double Down chip).
 ## Permanent rewards (reputation, research, discoveries, collection) are
 ## written to the PlayerProfile at once, so they survive a failed run (§11.2).
 
@@ -26,7 +27,7 @@ func _init(economy: EconomyService, rules: ProgressionRules, lines: RevealLines,
 
 
 func classify(run: RunState, profile: PlayerProfile, market: MarketDefinition, instance: SpecimenInstance,
-		decision: GameEnums.Classification) -> ActionResult:
+		decision: GameEnums.Classification, stake: float = 1.0) -> ActionResult:
 	if instance == null:
 		return ActionResult.failure(&"no_specimen", "nothing on the table")
 	if decision == GameEnums.Classification.UNDECIDED:
@@ -53,7 +54,7 @@ func classify(run: RunState, profile: PlayerProfile, market: MarketDefinition, i
 
 	if is_real and said_rock:
 		outcome = GameEnums.Outcome.CORRECT_ROCK
-		var sale := instance.hidden_rolled_value() * instance.condition() * mods.real_sale_multiplier
+		var sale := instance.hidden_rolled_value() * instance.condition() * mods.real_sale_multiplier * stake
 		if mods.lucky_double_chance > 0.0 and _perk_rng != null and _perk_rng.randf() < mods.lucky_double_chance:
 			lucky = true
 			sale *= 2.0
@@ -69,7 +70,7 @@ func classify(run: RunState, profile: PlayerProfile, market: MarketDefinition, i
 	elif not is_real and said_rock:
 		outcome = GameEnums.Outcome.FALSE_CERTIFY
 		cash_delta = -_economy.apply_penalty(run,
-			roundi(instance.hidden_rolled_value() * market.false_certify_penalty_rate * mods.penalty_multiplier), id,
+			roundi(instance.hidden_rolled_value() * market.false_certify_penalty_rate * mods.penalty_multiplier * stake), id,
 			"Refund + fine: %s was %s" % [definition.display_name, material.display_name])
 		reputation_change = market.reputation_false_certify
 	else:
@@ -129,6 +130,10 @@ func classify(run: RunState, profile: PlayerProfile, market: MarketDefinition, i
 	reveal.value_lost_to_damage = lost_value
 	reveal.cash_delta = cash_delta
 	reveal.lucky = lucky
+	reveal.doubled = stake > 1.0
+	if look != null:
+		reveal.appearance_id = look.id
+		reveal.visual_variant = instance.appearance_variant()
 	reveal.reputation_delta = actual_rep_delta
 	reveal.research_delta = research
 	reveal.first_discovery = first_discovery

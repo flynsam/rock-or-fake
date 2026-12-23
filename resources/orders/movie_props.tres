@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CustomerDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/customer_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"movie_props"
+display_name = "Props Department"
+request = "We need a {look} by lunch. Nearly mint, the star is picky."
+thanks = "Perfect. We will blow it up on Tuesday."
+min_condition = 0.85
+bonus = 55
+min_stage = 2

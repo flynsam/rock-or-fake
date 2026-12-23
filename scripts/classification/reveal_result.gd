@@ -20,6 +20,16 @@ var reputation_delta: int
 var research_delta: int
 ## Lucky Pebble doubled this sale.
 var lucky: bool = false
+var appearance_id: StringName
+var visual_variant: String
+## A Double Down chip was riding on this call.
+var doubled: bool = false
+## Right calls in a row after this one, and whether it earned a chip.
+var streak: int = 0
+var chip_earned: bool = false
+## Customer order filled by this sale (0 = none); not part of cash_delta.
+var order_bonus: int = 0
+var order_thanks: String = ""
 var first_discovery: bool
 var flavor: String
 var description: String

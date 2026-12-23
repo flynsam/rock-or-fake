@@ -15,6 +15,8 @@ var tools: Dictionary[StringName, ToolDefinition] = {}
 var markets: Dictionary[StringName, MarketDefinition] = {}
 var runs: Dictionary[StringName, RunDefinition] = {}
 var perks: Dictionary[StringName, PerkDefinition] = {}
+var twists: Dictionary[StringName, MarketTwist] = {}
+var customers: Dictionary[StringName, CustomerDefinition] = {}
 
 ## Single rule resources (res://resources/rules/).
 var progression_rules: ProgressionRules
@@ -34,6 +36,8 @@ func load_from(root: String = DEFAULT_ROOT) -> void:
 	_load_folder(root.path_join("markets"), MarketDefinition, markets)
 	_load_folder(root.path_join("runs"), RunDefinition, runs)
 	_load_folder(root.path_join("perks"), PerkDefinition, perks)
+	_load_folder(root.path_join("twists"), MarketTwist, twists)
+	_load_folder(root.path_join("orders"), CustomerDefinition, customers)
 	progression_rules = _load_single(root.path_join("rules/progression_rules.tres"), ProgressionRules)
 	reveal_lines = _load_single(root.path_join("rules/reveal_lines.tres"), RevealLines)
 	seller_notes = _load_single(root.path_join("rules/seller_notes.tres"), SellerNotes)
@@ -94,6 +98,25 @@ static func claimed_name(appearance_id: StringName, pool: Array[WeightedEntry]) 
 			best_w = e.effective_weight()
 			best = e.specimen
 	return best.display_name if best != null else "Mystery rock"
+
+
+## Sorted by id, so a seed always means the same day.
+func twist_list() -> Array[MarketTwist]:
+	var out: Array[MarketTwist] = []
+	var ids: Array = twists.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for id: StringName in ids:
+		out.append(twists[id])
+	return out
+
+
+func customer_list() -> Array[CustomerDefinition]:
+	var out: Array[CustomerDefinition] = []
+	var ids: Array = customers.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for id: StringName in ids:
+		out.append(customers[id])
+	return out
 
 
 func starting_tool_ids() -> Array[String]:
@@ -167,8 +190,16 @@ func validate() -> PackedStringArray:
 					errors.append("market '%s': specimen '%s' is not registered" % [mk.id, entry.specimen.id])
 	for pk: PerkDefinition in perks.values():
 		errors.append_array(pk.validate())
+	for tw: MarketTwist in twists.values():
+		errors.append_array(tw.validate())
+	for cu: CustomerDefinition in customers.values():
+		errors.append_array(cu.validate())
 	for r: RunDefinition in runs.values():
 		errors.append_array(r.validate())
+		if r.twist_from_stage > 0 and twists.is_empty():
+			errors.append("run '%s': uses twists but none exist" % r.id)
+		if r.customer_orders and customers.is_empty():
+			errors.append("run '%s': uses customer orders but no customers exist" % r.id)
 		for st in r.stages:
 			if st != null and st.market != null and not markets.has(st.market.id):
 				errors.append("run '%s': market '%s' is not registered" % [r.id, st.market.id])
@@ -301,6 +332,10 @@ func _target_for(definition: Resource) -> Variant:
 		return tools
 	if definition is MarketDefinition:
 		return markets
+	if definition is MarketTwist:
+		return twists
+	if definition is CustomerDefinition:
+		return customers
 	if definition is RunDefinition:
 		return runs
 	if definition is PerkDefinition:

@@ -92,3 +92,100 @@ func test_specimen_drop_and_money_animations_settle() -> void:
 	assert_false(text.contains("Hidden"), "no hidden data on screen")
 	for m: MaterialDefinition in registry.materials.values():
 		assert_false(text.contains(m.display_name + "."), "material name not shown before the reveal")
+
+
+func _market(seed_value: int = 3) -> Control:
+	var registry := Content.get_registry()
+	var screen: Control = load("res://scenes/market/MarketScreen.tscn").instantiate()
+	screen.bind(RunSession.new(registry, registry.new_profile(), registry.get_run(&"flea_run"), seed_value))
+	add_child_autofree(screen)
+	return screen
+
+
+## Every look has its own 3D shape, damage changes it, and real and imitation
+## share it because only the public look goes in.
+func test_every_look_has_a_rock_mesh() -> void:
+	for look: AppearanceDefinition in Content.get_registry().appearances.values():
+		for condition: float in [1.0, 0.5, 0.0]:
+			var built := RockMesh.build(look.id, look.visual_variants[0], condition)
+			var body: Mesh = built["body"]
+			assert_gt(body.get_faces().size(), 30, "%s at %.1f" % [look.id, condition])
+			assert_lt(body.get_aabb().size.length(), 6.0)
+			var again: Mesh = RockMesh.build(look.id, look.visual_variants[0], condition)["body"]
+			assert_eq(body.get_faces(), again.get_faces(), "same rock every time")
+
+
+func test_every_tool_has_an_animation() -> void:
+	for id: StringName in Content.get_registry().tools:
+		assert_true(SpecimenArt.TOOL_TIME.has(id), String(id))
+		assert_true(SpecimenArt.HIT_AT.has(id), String(id))
+
+
+func test_damage_shows_only_when_the_tool_lands() -> void:
+	var art := SpecimenArt.new()
+	art.size = Vector2(400, 400)
+	add_child_autofree(art)
+	art.show_look(&"golden_nugget", "a", 1.0)
+	art.play_tool(&"hammer", true)
+	art.show_look(&"golden_nugget", "a", 0.6)
+	assert_eq(art.condition, 1.0, "still whole while the hammer is in the air")
+	art.finish_tool()
+	assert_eq(art.condition, 0.6)
+
+
+func test_double_down_button_appears_with_a_chip() -> void:
+	var screen := _market()
+	await wait_physics_frames(1)
+	var button: Button = screen.find_child("DoubleDown", true, false)
+	screen.call("_on_get_sample")
+	assert_false(button.visible)
+	var s: RunSession = screen.get("session")
+	s.run_definition = s.run_definition.duplicate()
+	s.run_definition.chips_from_stage = 1
+	s.run.chips = 1
+	screen.call("_refresh_all")
+	assert_true(button.visible)
+	button.button_pressed = true
+	screen.call("_on_double_toggled")
+	assert_string_contains((screen.get("_rock_button") as Button).text, "x2")
+	screen.call("_on_decide", GameEnums.Classification.ROCK)
+	assert_true(s.last_reveal.doubled)
+	assert_false(button.button_pressed, "one chip, one rock")
+
+
+func test_keyboard_plays_a_round() -> void:
+	var screen := _market()
+	await wait_physics_frames(1)
+	var s: RunSession = screen.get("session")
+	for key: Key in [KEY_SPACE, KEY_3, KEY_E]:
+		var e := InputEventKey.new()
+		e.keycode = key
+		e.pressed = true
+		screen.call("_unhandled_key_input", e)
+	assert_true(s.has_specimen())
+	assert_eq(s.current_view().clues.size() > 0, true, "the test ran")
+	var c := InputEventKey.new()
+	c.keycode = KEY_X
+	c.pressed = true
+	screen.call("_unhandled_key_input", c)
+	assert_false(s.has_specimen())
+
+
+func test_auction_cards_stay_put_when_nothing_changed() -> void:
+	var screen := _market()
+	await wait_physics_frames(1)
+	var list: VBoxContainer = screen.get("_auction_list")
+	var before := list.get_children()
+	assert_gt(before.size(), 0)
+	screen.call("_refresh_auctions")
+	assert_eq(list.get_children(), before)
+
+
+func test_screens_open_with_a_shutter_that_leaves() -> void:
+	var main: Node = load("res://scenes/main/Main.tscn").instantiate()
+	add_child_autofree(main)
+	await wait_physics_frames(1)
+	main.call("show_workshop")
+	assert_eq(main.get_children().filter(func(n: Node) -> bool: return n is ShutterWipe).size(), 1)
+	await wait_seconds(1.2)
+	assert_eq(main.get_children().filter(func(n: Node) -> bool: return n is ShutterWipe).size(), 0)

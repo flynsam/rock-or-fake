@@ -1,7 +1,8 @@
 class_name ToolIcon
 extends Control
-## Placeholder tool icon drawn in code (GDD §16.2 "Icon"). Unknown tools get
-## a generic toolbox.
+## A tool drawn in code with the ink line (GDD §16.2 "Icon"). The same drawing
+## is used small on the pegboard and large when the tool is swung at a rock.
+## Unknown tools get a toolbox.
 
 var tool_id: StringName = &""
 var dimmed: bool = false
@@ -15,38 +16,65 @@ func _init(id: StringName = &"") -> void:
 
 func _draw() -> void:
 	var s := minf(size.x, size.y)
-	var o := (size - Vector2(s, s)) / 2.0
-	var a := 0.45 if dimmed else 1.0
-	var metal := Color(0.78, 0.8, 0.84, a)
-	var dark := Color(0.2, 0.18, 0.16, a)
-	var wood := Color(0.62, 0.42, 0.24, a)
-	var p := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s
-	match tool_id:
+	draw_set_transform((size - Vector2(s, s)) / 2.0, 0.0, Vector2(s, s) / 100.0)
+	paint(self, tool_id, 0.35 if dimmed else 1.0)
+
+
+## Draws a tool into a 100 x 100 box at the current transform. The working end
+## (tip, hammer face, lens) points to the upper right.
+static func paint(ci: CanvasItem, id: StringName, a: float = 1.0) -> void:
+	var steel := Color(0.84, 0.87, 0.93, a)
+	var shine := Color(1, 1, 1, 0.8 * a)
+	var wood := Color(0.85, 0.56, 0.3, a)
+	var red := Color(UiTheme.CORAL, a)
+	var sun := Color(UiTheme.SUN, a)
+	match id:
 		&"nail":
-			draw_line(p.call(0.25, 0.8), p.call(0.75, 0.2), Color(0.6, 0.36, 0.2, a), s * 0.08)
-			draw_line(p.call(0.66, 0.1), p.call(0.86, 0.3), Color(0.5, 0.3, 0.16, a), s * 0.12)
+			var rust := Color(0.78, 0.45, 0.28, a)
+			UiTheme.ink_poly(ci, PackedVector2Array([Vector2(26, 62), Vector2(38, 74), Vector2(90, 10)]), rust)
+			UiTheme.ink_line(ci, Vector2(18, 58), Vector2(42, 82), rust.darkened(0.15), 9)
+			ci.draw_line(Vector2(38, 62), Vector2(72, 28), Color(1, 0.8, 0.6, 0.6 * a), 3, true)
 		&"screwdriver":
-			draw_line(p.call(0.2, 0.8), p.call(0.45, 0.55), Color(0.85, 0.25, 0.2, a), s * 0.16)
-			draw_line(p.call(0.45, 0.55), p.call(0.82, 0.18), metal, s * 0.06)
+			UiTheme.ink_line(ci, Vector2(48, 52), Vector2(82, 18), steel, 7)
+			UiTheme.ink_poly(ci, PackedVector2Array([Vector2(76, 14), Vector2(86, 24), Vector2(95, 11), Vector2(89, 5)]), steel)
+			UiTheme.ink_line(ci, Vector2(18, 82), Vector2(44, 56), red, 20)
+			ci.draw_line(Vector2(18, 76), Vector2(38, 56), Color(1, 1, 1, 0.55 * a), 4, true)
 		&"hammer":
-			draw_line(p.call(0.3, 0.85), p.call(0.55, 0.35), wood, s * 0.09)
-			draw_colored_polygon(PackedVector2Array([p.call(0.35, 0.25), p.call(0.8, 0.45), p.call(0.7, 0.6), p.call(0.25, 0.4)]), dark)
+			UiTheme.ink_line(ci, Vector2(20, 88), Vector2(58, 34), wood, 11)
+			UiTheme.ink_poly(ci, PackedVector2Array([Vector2(34, 14), Vector2(48, 6), Vector2(86, 34), Vector2(94, 30), Vector2(98, 44), Vector2(84, 62), Vector2(74, 60), Vector2(74, 52)]), Color(0.52, 0.5, 0.64, a))
+			ci.draw_line(Vector2(48, 13), Vector2(82, 39), shine, 4, true)
+			UiTheme.ink_line(ci, Vector2(22, 85), Vector2(32, 71), red, 13)
 		&"blade":
-			draw_line(p.call(0.2, 0.8), p.call(0.42, 0.58), Color(0.95, 0.75, 0.2, a), s * 0.14)
-			draw_colored_polygon(PackedVector2Array([p.call(0.42, 0.58), p.call(0.85, 0.15), p.call(0.55, 0.62)]), metal)
+			UiTheme.ink_poly(ci, PackedVector2Array([Vector2(44, 44), Vector2(84, 6), Vector2(94, 10), Vector2(62, 62)]), steel)
+			ci.draw_line(Vector2(56, 40), Vector2(84, 13), shine, 3, true)
+			UiTheme.ink_line(ci, Vector2(18, 82), Vector2(48, 56), sun, 19)
+			for i in 3:
+				var p := Vector2(24, 77).lerp(Vector2(42, 61), i / 2.0)
+				ci.draw_line(p + Vector2(-5, -6), p + Vector2(5, 6), Color(UiTheme.INK, 0.7 * a), 3, true)
 		&"magnifier":
-			draw_arc(p.call(0.42, 0.42), s * 0.24, 0.0, TAU, 32, dark, s * 0.06)
-			draw_circle(p.call(0.42, 0.42), s * 0.2, Color(0.7, 0.85, 1.0, 0.35 * a))
-			draw_line(p.call(0.6, 0.6), p.call(0.85, 0.85), wood, s * 0.1)
+			UiTheme.ink_line(ci, Vector2(18, 84), Vector2(40, 60), wood, 13)
+			UiTheme.ink_circle(ci, Vector2(62, 38), 32, sun)
+			ci.draw_circle(Vector2(62, 38), 23, Color(UiTheme.INK, a), true, -1, true)
+			ci.draw_circle(Vector2(62, 38), 20.5, Color(0.75, 0.93, 1.0, a), true, -1, true)
+			ci.draw_arc(Vector2(62, 38), 14, PI * 1.05, PI * 1.45, 12, shine, 5, true)
 		&"uv_flashlight":
-			draw_rect(Rect2(p.call(0.15, 0.4), Vector2(s * 0.45, s * 0.2)), dark)
-			draw_colored_polygon(PackedVector2Array([p.call(0.6, 0.4), p.call(0.9, 0.2), p.call(0.9, 0.8), p.call(0.6, 0.6)]), Color(0.65, 0.35, 1.0, 0.7 * a))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(66, 20), Vector2(82, 36), Vector2(100, 30), Vector2(72, 0)]), Color(0.72, 0.45, 1.0, 0.75 * a))
+			UiTheme.ink_line(ci, Vector2(18, 82), Vector2(54, 46), Color(0.36, 0.3, 0.5, a), 18)
+			UiTheme.ink_poly(ci, PackedVector2Array([Vector2(44, 40), Vector2(62, 58), Vector2(84, 40), Vector2(62, 18)]), Color(UiTheme.VIOLET, a))
+			ci.draw_line(Vector2(56, 24), Vector2(78, 46), Color(0.95, 0.85, 1.0, a), 5, true)
+			UiTheme.ink_circle(ci, Vector2(35, 65), 6, sun, 2)
 		&"magnet":
-			draw_arc(p.call(0.5, 0.45), s * 0.25, PI, TAU, 24, Color(0.85, 0.2, 0.2, a), s * 0.14)
-			draw_line(p.call(0.25, 0.45), p.call(0.25, 0.8), Color(0.85, 0.2, 0.2, a), s * 0.14)
-			draw_line(p.call(0.75, 0.45), p.call(0.75, 0.8), Color(0.85, 0.2, 0.2, a), s * 0.14)
-			draw_line(p.call(0.25, 0.7), p.call(0.25, 0.8), metal, s * 0.14)
-			draw_line(p.call(0.75, 0.7), p.call(0.75, 0.8), metal, s * 0.14)
+			for pass_i in 2:
+				var w := 27.0 if pass_i == 0 else 21.0
+				var c := Color(UiTheme.INK, a) if pass_i == 0 else red
+				ci.draw_arc(Vector2(42, 58), 25, PI * 0.25, PI * 1.25, 28, c, w, true)
+				var e := 3.0 if pass_i == 0 else 0.0
+				var d := Vector2(1, -1).normalized()
+				for p: Vector2 in [Vector2(42, 58) + Vector2(1, 1).normalized() * 25, Vector2(42, 58) + Vector2(-1, -1).normalized() * 25]:
+					ci.draw_line(p - d * 2, p + d * (34 + e), c, w, true)
+					if pass_i == 1:
+						ci.draw_line(p + d * 20, p + d * 34, steel, w, true)
+						ci.draw_line(p + d * 19, p + d * 21, Color(UiTheme.INK, a), w, true)
 		_:
-			draw_rect(Rect2(p.call(0.15, 0.35), Vector2(s * 0.7, s * 0.45)), Color(0.75, 0.2, 0.2, a))
-			draw_rect(Rect2(p.call(0.38, 0.22), Vector2(s * 0.24, s * 0.14)), dark, false, s * 0.05)
+			UiTheme.ink_line(ci, Vector2(38, 26), Vector2(62, 26), Color(0.36, 0.3, 0.5, a), 6)
+			UiTheme.ink_poly(ci, PackedVector2Array([Vector2(12, 38), Vector2(88, 38), Vector2(88, 80), Vector2(12, 80)]), red)

@@ -18,6 +18,7 @@ func _ready() -> void:
 func show_menu() -> void:
 	var menu := MENU.instantiate()
 	menu.new_run_requested.connect(start_run)
+	menu.daily_requested.connect(start_daily)
 	menu.debug_requested.connect(show_debug)
 	menu.workshop_requested.connect(show_workshop)
 	menu.collection_requested.connect(show_collection)
@@ -25,10 +26,19 @@ func show_menu() -> void:
 
 
 func start_run() -> void:
-	var session := GameManager.start_new_run()
+	_open_market(GameManager.start_new_run(), start_run)
+
+
+func start_daily() -> void:
+	_open_market(GameManager.start_daily(), start_daily)
+
+
+func _open_market(session: RunSession, again: Callable) -> void:
 	var screen := MARKET.instantiate()
+	screen.daily_day = GameManager.daily_day
+	screen.daily_scored = GameManager.daily_scored
 	screen.bind(session)
-	screen.play_again_requested.connect(start_run)
+	screen.play_again_requested.connect(again)
 	screen.menu_requested.connect(func() -> void:
 		GameManager.return_to_menu()
 		show_menu())
@@ -59,7 +69,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _swap(next: Node) -> void:
-	if _screen != null:
+	var first := _screen == null
+	if not first:
 		_screen.queue_free()
 	_screen = next
 	add_child(next)
+	if not first:
+		add_child(ShutterWipe.new())

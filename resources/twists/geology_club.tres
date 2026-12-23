@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MarketTwist" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/market_twist.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/perks/perk_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="E0"]
+script = ExtResource("2")
+kind = 7
+amount = 0.4
+
+[sub_resource type="Resource" id="E1"]
+script = ExtResource("2")
+kind = 10
+amount = 2.0
+
+[resource]
+script = ExtResource("1")
+id = &"geology_club"
+display_name = "Geology club outing"
+description = "Retired experts hover behind you, tutting helpfully."
+upside = "Readings are 40% steadier on looks you have already called this run."
+catch_text = "Extra allowance costs double."
+effects = Array[ExtResource("2")]([SubResource("E0"), SubResource("E1")])

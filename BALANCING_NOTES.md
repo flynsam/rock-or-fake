@@ -2,6 +2,26 @@
 
 All values live in `resources/`. Phase 12 (2026-12-14) did the first tuning pass with the headless simulation; see "Phase 12" below.
 
+## v0.13 additions (2026-12-23)
+
+1000 runs per bot, stage 1 / 2 / 3 cleared:
+
+| Bot | v0.12.2 | v0.13.0 |
+|---|---|---|
+| guesser | 31 / 15 / 7 | 35 / 21 / 12 |
+| hasty | 72 / 59 / 44 | 73 / 66 / 60 |
+| careful | 62 / 45 / 26 | 64 / 54 / 46 |
+| time_buyer | 62 / 45 / 26 | 63 / 54 / 45 |
+| thorough | 12 / 2 / 0 | 14 / 6 / 2 |
+| auction_lover | 9 / 2 / 1 | 11 / 5 / 4 |
+| destroyer | 55 / 35 / 19 | 57 / 47 / 35 |
+
+- Market 1 is about where it was. **Markets 2 and 3 are easier**, mostly because of Double Down chips
+  (twists and orders are close to neutral). To undo: raise the $600 / $1000 milestones, or `streak_per_chip`.
+- A first version with a chip per 4 calls from market 1 was too strong (hasty 83 / 78 / 72) and was cut back.
+- Daily Dig, target $350, 800 runs: guesser 31, hasty 75, careful 67, thorough 14.
+- Not measured: how the additions feel to a person. Needs a playtest.
+
 ## Phase 12 balancing (2026-12-14, v0.12.0)
 
 Target from Sam: a new player clears the first market about half the time. The bots know the exact odds of every

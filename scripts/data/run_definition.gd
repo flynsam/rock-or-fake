@@ -11,6 +11,13 @@ extends Resource
 ## true: targets are run-profit milestones; a stage must bring the run's total
 ## profit up to its target (what earlier stages over-delivered counts).
 @export var cumulative_targets: bool = false
+@export_group("Surprises")
+## First stage (1-based) that gets a random market twist; 0 = never.
+@export var twist_from_stage: int = 0
+## Every stage has one customer looking for something specific.
+@export var customer_orders: bool = false
+## First stage (1-based) where a hot streak earns Double Down chips; 0 = never.
+@export var chips_from_stage: int = 0
 
 
 ## A one-stage run of a market (tests, sandbox).

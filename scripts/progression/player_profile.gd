@@ -4,7 +4,9 @@ extends RefCounted
 ## Run-scoped values (cash, allowance, perks...) must NEVER live here.
 
 const DEFAULT_SETTINGS: Dictionary = {"master_volume": 1.0, "fullscreen": false}
-const DEFAULT_BEST_STATS: Dictionary = {"runs_started": 0, "runs_completed": 0, "best_stage": 0}
+const DEFAULT_BEST_STATS: Dictionary = {"runs_started": 0, "runs_completed": 0, "best_stage": 0,
+	"best_streak": 0, "orders_filled": 0,
+	"daily_day": 0, "daily_score": 0, "daily_best": 0, "daily_streak": 0}
 
 var owned_tools: Array[String] = []
 var research_points: int = 0

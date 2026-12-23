@@ -17,7 +17,8 @@ Full architecture: see the approved "Rock or Fake: Architecture & Phase Plan" do
 | 11 | Full UI & presentation (theme, sounds, icons, animations, Collection) | **Done** (2026-12-14) |
 | 12 | Balancing pass (first market ~50% for a new player) | **Done** (2026-12-14) |
 | 12b | One mastery path per tool with a mastery ceiling (D18) | **Done** (2026-12-14) |
-| 13 | Next steps after Sam's playtest | Waiting on Sam |
+| 13 | New look and animations, twists, orders, Double Down, Daily Dig (v0.13.0) | **Done** (2026-12-23), waiting for Sam's playtest |
+| 14 | Next steps after Sam's playtest | Waiting on Sam |
 
 Phase order changed on 2026-12-13 (U6).
 

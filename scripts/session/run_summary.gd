@@ -32,3 +32,5 @@ var stage_summaries: Array[MarketSummary] = []
 var perks: PackedStringArray = PackedStringArray()
 ## Real sales doubled by Lucky Pebble.
 var lucky_doubles: int = 0
+var best_streak: int = 0
+var call_log: Array[CallMark] = []

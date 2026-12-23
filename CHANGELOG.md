@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0 (2026-12-23): new look, 3D rocks, daily dig
+
+- New look: a market stall that moves from morning to evening, paper cards, a cork auction board, a tool pegboard
+  and a 3D title. Every screen restyled.
+- Rocks are 3D and can be dragged around. Damage shows as chips, cracks and finally rubble.
+- Every tool has its own animation; the clue and the damage appear when the tool lands.
+- CERTIFY and REJECT stamp the rock before the reveal. New reveal, summary and market-change animations, more sounds.
+- Pebble, a talking pebble, replaces the status line and teaches the basics in a player's first two runs.
+- New: market twists (from market 2), customer orders, hot streaks with Double Down chips (from market 2),
+  and the Daily Dig with a result you can copy and share.
+- Keyboard: Space (sample / continue), 1-7 (tools), E (use), C (certify), X (reject), D (Double Down).
+- 259 tests.
+
 ## 0.12.2 (2026-12-14): fairer hidden odds
 
 - Fixed: the hidden odds were slightly off (up to ~6 points) when combining tools like the nail and hammer.
