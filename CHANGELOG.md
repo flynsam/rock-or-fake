@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 (2026-12-23): tuned for fun
+
+- **Field guide:** the tool panel shows what the selected tool should do to the real mineral. Fakes you have caught
+  are added with their own readings, so clues can be compared instead of guessed at.
+- **Proof reward:** a fake you tested before rejecting pays a reward, $10 to $35, growing with your streak.
+- Market goals are now $350 / $750 / $1200 run profit (were $300 / $600 / $1000). Daily Dig target $400 (was $350).
+- The end of a run says how much research is missing for the next tool.
+- Simulation: two person-like bots, `newcomer` and `guide_reader`. 265 tests.
+
 ## 0.13.0 (2026-12-23): new look, 3D rocks, daily dig
 
 - New look: a market stall that moves from morning to evening, paper cards, a cork auction board, a tool pegboard

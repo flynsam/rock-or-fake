@@ -2,6 +2,30 @@
 
 All values live in `resources/`. Phase 12 (2026-12-14) did the first tuning pass with the headless simulation; see "Phase 12" below.
 
+## v0.14 tuning (2026-12-23)
+
+Found by playing rocks through the real screen from the clues alone:
+
+1. Nothing told the player what a real mineral should do, so clues could not be judged.
+2. Catching a fake, the point of the game, paid $3-$8.
+3. A player making nearly every call right could still fail market 1 on a run of fakes.
+
+Person-like bots do not see the odds: `newcomer` goes by gut feeling, `guide_reader` compares clues with the guide.
+Both do 2 random tests per rock. Stage 1 / 2 / 3 cleared, 400-500 runs:
+
+| Bot | v0.13 | v0.14 |
+|---|---|---|
+| newcomer | 57 / 42 / 31 | 67 / 51 / 40 |
+| guide_reader | 69 / 61 / 49 (guide, old values) | 82 / 75 / 67 |
+| hasty | 74 / 65 / 58 | 81 / 71 / 68 |
+| careful | 67 / 57 / 49 | 79 / 69 / 64 |
+| guesser (never tests) | 32 / 18 / 11 | 24 / 10 / 5 |
+
+- Testing now clearly beats guessing. Bots play more evenly than people, so expect lower numbers from real players.
+- If it is too easy, 400 / 850 / 1350 gave newcomer 57 / 40 / 28 and guide_reader 74 / 62 / 50.
+- Daily Dig, target $400: newcomer 66, guide_reader 79, hasty 79.
+- Bots cannot tell whether it is fun. That still needs people.
+
 ## v0.13 additions (2026-12-23)
 
 1000 runs per bot, stage 1 / 2 / 3 cleared:

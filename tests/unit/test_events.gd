@@ -239,3 +239,29 @@ func test_share_text_has_no_spoilers() -> void:
 	r.call_log = [CallMark.create(GameEnums.Outcome.CORRECT_ROCK, false), CallMark.create(GameEnums.Outcome.CORRECT_ROCK, true),
 		CallMark.create(GameEnums.Outcome.FALSE_CERTIFY, true), CallMark.create(GameEnums.Outcome.FALSE_CERTIFY, false), CallMark.create(GameEnums.Outcome.FALSE_REJECT, false)]
 	assert_eq(DailyDig.share_text(r, 0), "Rock or Fake · Daily Dig 1970-01-01\n🟩💎💥🟥🟨\n-$12 profit")
+
+
+func test_proof_reward_needs_a_test_and_a_real_catch() -> void:
+	var s := _session()
+	_table(s, false)
+	s.classify(GameEnums.Classification.FAKE)
+	assert_eq(s.last_reveal.proof_reward, 0, "a lucky guess earns scrap only")
+	_table(s, false)
+	assert_true(s.examine(&"nail").ok)
+	var before := s.run.cash
+	s.classify(GameEnums.Classification.FAKE)
+	assert_eq(s.last_reveal.proof_reward, reg.progression_rules.proof_reward_for(s.run.streak))
+	assert_eq(s.run.cash - before, s.last_reveal.cash_delta + s.last_reveal.proof_reward)
+	_table(s, true)
+	assert_true(s.examine(&"nail").ok)
+	s.classify(GameEnums.Classification.FAKE)
+	assert_eq(s.last_reveal.proof_reward, 0, "nothing for turning in a real one")
+
+
+func test_proof_reward_grows_with_the_streak_up_to_a_limit() -> void:
+	var r := ProgressionRules.new()
+	assert_eq(r.proof_reward_for(4), 0, "off by default")
+	r.proof_reward = 10
+	r.proof_reward_per_streak = 5
+	r.proof_reward_max = 22
+	assert_eq([1, 2, 3, 4, 9].map(func(n: int) -> int: return r.proof_reward_for(n)), [10, 15, 20, 22, 22])

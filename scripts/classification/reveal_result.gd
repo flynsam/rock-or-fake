@@ -28,6 +28,8 @@ var doubled: bool = false
 var streak: int = 0
 var chip_earned: bool = false
 ## Customer order filled by this sale (0 = none); not part of cash_delta.
+## Reward for exposing a fake with at least one test, on top of cash_delta.
+var proof_reward: int = 0
 var order_bonus: int = 0
 var order_thanks: String = ""
 var first_discovery: bool

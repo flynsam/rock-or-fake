@@ -67,7 +67,7 @@ func test_flea_run_has_three_stages_with_rising_targets() -> void:
 	var targets := []
 	for st in flea_run.stages:
 		targets.append(st.target())
-	assert_eq(targets, [300, 600, 1000])
+	assert_eq(targets, [350, 750, 1200])
 	assert_true(flea_run.cumulative_targets, "D14: targets are run-profit milestones")
 
 
@@ -77,7 +77,7 @@ func test_run_starts_on_stage_one_with_configured_resources() -> void:
 	assert_eq(s.stage_count(), 3)
 	assert_eq(s.run.cash, 100)
 	assert_eq(s.run.allowance, 30)
-	assert_eq(s.profit_target(), 300)
+	assert_eq(s.profit_target(), 350)
 	assert_false(s.is_over())
 	assert_false(s.is_run_over())
 	assert_eq(s.auction_views().size(), 3)
@@ -101,8 +101,8 @@ func test_cleared_stage_moves_on_with_cash_carried_and_allowance_reset() -> void
 	assert_eq(s.market_profit(), 0, "stage profit starts from zero")
 	var banked := s.run.stage_ledgers[0].profit()
 	assert_eq(s.run_profit(), banked, "run profit keeps stage 1")
-	assert_eq(s.stage_goal(), 600)
-	assert_eq(s.profit_target(), maxi(0, 600 - banked), "D14: only what's missing to $600")
+	assert_eq(s.stage_goal(), 750)
+	assert_eq(s.profit_target(), maxi(0, 750 - banked), "D14: only what's missing to $750")
 	assert_false(s.target_reached_once)
 	assert_null(s.summary)
 	assert_eq(s.run.stage_ledgers.size(), 1)
@@ -337,11 +337,11 @@ func test_close_market_at_target_counts_as_cleared() -> void:
 
 func test_cumulative_targets_count_earlier_profit() -> void:
 	var s := _session(62)
-	assert_eq(s.profit_target(), 300)
+	assert_eq(s.profit_target(), 350)
 	_clear_stage(s)
 	var banked := s.summary.profit
 	_next(s)
-	assert_eq(s.profit_target(), maxi(0, 600 - banked), "stage 2 needs only what's missing to $600")
+	assert_eq(s.profit_target(), maxi(0, 750 - banked), "stage 2 needs only what's missing to $750")
 
 
 func test_per_stage_targets_still_supported() -> void:
@@ -350,7 +350,7 @@ func test_per_stage_targets_still_supported() -> void:
 	var s := _session(62, plan)
 	_clear_stage(s)
 	_next(s)
-	assert_eq(s.profit_target(), 600, "each stage needs its own target")
+	assert_eq(s.profit_target(), 750, "each stage needs its own target")
 
 
 func test_simulation_uses_the_real_game_and_never_the_save() -> void:

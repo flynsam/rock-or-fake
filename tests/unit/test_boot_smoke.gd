@@ -128,7 +128,7 @@ func test_market_screen_plays_a_whole_market_without_debug_controls() -> void:
 		next_button.pressed.emit()
 		assert_eq(session.stage_number(), 2)
 		assert_false((screen.get("_summary_panel") as Control).visible)
-		assert_string_contains((screen.get("_profit_label") as Label).text, "Run profit $%d / $600" % session.run_profit())
+		assert_string_contains((screen.get("_profit_label") as Label).text, "Run profit $%d / $750" % session.run_profit())
 	else:
 		assert_true(session.is_run_over())
 

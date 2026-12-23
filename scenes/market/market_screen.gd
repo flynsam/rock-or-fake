@@ -397,7 +397,7 @@ func _build_actions(root: VBoxContainer) -> void:
 	_rock_button = UiTheme.button(_decide_row, "", func() -> void: _on_decide(GameEnums.Classification.ROCK), UiTheme.GREEN, 88)
 	_fake_button = UiTheme.button(_decide_row, "REJECT\nIt's a fake", func() -> void: _on_decide(GameEnums.Classification.FAKE), Color("ff8a84"), 88)
 	_rock_button.tooltip_text = "Sell it as the real thing. If it's a fake, you pay its full claimed value. Shortcut: C"
-	_fake_button.tooltip_text = "Scrap it. If it was real, you get nothing. Shortcut: X"
+	_fake_button.tooltip_text = "Turn it in as a fake. You get scrap value, plus a reward if you tested it first. If it was real, you get nothing. Shortcut: X"
 	for b: Button in [_rock_button, _fake_button]:
 		b.custom_minimum_size.x = 270
 		b.add_theme_font_size_override("font_size", 25)
@@ -655,7 +655,7 @@ func _on_specimen_acquired(_view: SpecimenView) -> void:
 	sfx.play(&"whoosh")
 	# GDD §16.4: the specimen drops onto the table.
 	_art.drop()
-	_hint(1, "Pick a tool on the right, then press Use. Each test gives you a clue.")
+	_hint(1, "Pick a tool: the field guide says what a real one should do. Press Use and compare.")
 
 
 func _on_rock_landed() -> void:
@@ -683,10 +683,10 @@ func _on_examination_completed(view: SpecimenView, clues: Array[Clue]) -> void:
 	elif clues.is_empty():
 		_set_status("That test turned up nothing new.", Pebble.Mood.SAD)
 	else:
-		_set_status(["Interesting. I nodded, so you know it's serious.", "Write that down.", "Hmm. Rocks don't usually do that. Or do they?", "I have no hands, so this is all you."].pick_random())
+		_set_status(["Interesting. I nodded, so you know it's serious.", "Write that down.", "Check it against the guide. I can't read.", "I have no hands, so this is all you."].pick_random())
 	_refresh_all()
 	if view.can_classify:
-		_hint(2, "Trust that clue? CERTIFY sells it as real. REJECT scraps it. Or test again to be surer.")
+		_hint(2, "Does it match the guide? CERTIFY sells it as real, REJECT turns it in as a fake. Tests can be a bit off.")
 
 
 func _on_tool_landed(tool_id: StringName, damaged: bool) -> void:
@@ -741,6 +741,8 @@ func _on_classified(reveal: RevealResult) -> void:
 	for c in _reveal_notes.get_children():
 		_reveal_notes.remove_child(c)
 		c.queue_free()
+	if reveal.proof_reward > 0:
+		_note("Caught with proof: +$%d reward" % reveal.proof_reward, UiTheme.SUN)
 	if reveal.order_bonus > 0:
 		_note("Order filled: +$%d   %s" % [reveal.order_bonus, reveal.order_thanks], Color("ffd9d1"))
 	if reveal.doubled:
@@ -757,7 +759,7 @@ func _on_classified(reveal: RevealResult) -> void:
 	_reveal_art.show_look(&"", "")
 	_reveal_art.show_look(reveal.appearance_id, reveal.visual_variant, reveal.condition)
 	_reveal_art.sticker_text = "%s!" % reveal.material_name.to_upper()
-	var total := reveal.cash_delta + reveal.order_bonus
+	var total := reveal.cash_delta + reveal.order_bonus + reveal.proof_reward
 	_reveal_cash.text = _money(0)
 	_reveal_cash.add_theme_color_override("font_color", UiTheme.GOOD if total > 0 else (UiTheme.BAD if total < 0 else UiTheme.INK_SOFT))
 	_show_overlay(_reveal_panel)
@@ -820,7 +822,7 @@ func _on_market_ended(summary: MarketSummary) -> void:
 	_summary_strip.show_marks(session.run.call_log.slice(maxi(0, session.run.call_log.size() - summary.specimens_classified)))
 	var lines := PackedStringArray()
 	lines.append("%s  Profit %s of $%d." % [summary.reason, _plain_money(summary.profit), summary.target])
-	lines.append("Sales $%d, scrap $%d, orders $%d. Fines $%d, auctions $%d, tools and time $%d." % [
+	lines.append("Sales $%d, scrap $%d, orders and rewards $%d. Fines $%d, auctions $%d, tools and time $%d." % [
 		summary.sales, summary.scrap, summary.bonuses, summary.penalties, summary.acquisition_costs, summary.tool_purchases + summary.allowance_purchases])
 	lines.append("%d of %d calls right with %d tests.%s" % [summary.correct, summary.specimens_classified, summary.tests_performed,
 		" Damage cost you $%d." % summary.damage_value_lost if summary.damage_value_lost > 0 else ""])
@@ -905,7 +907,28 @@ func _on_run_ended(run_summary: RunSummary) -> void:
 		_plain_money(run_summary.total_profit), run_summary.best_streak, session.profile.research_points])
 	if run_summary.savings_banked > 0:
 		lines.append("Savings: +$%d banked (total $%d)." % [run_summary.savings_banked, run_summary.savings_total])
+	var next := _next_goal()
+	if not next.is_empty():
+		lines.append(next)
 	_summary_text.text = "\n".join(lines)
+
+
+## What the next bit of research could buy: a reason for one more run.
+func _next_goal() -> String:
+	var have := session.profile.research_points
+	var best: ToolView = null
+	for v in session.tool_views():
+		if not v.owned and (best == null or _unlock_cost(v) < _unlock_cost(best)):
+			best = v
+	if best == null:
+		return ""
+	var missing := _unlock_cost(best) - have
+	return "You can unlock the %s in the Workshop now!" % best.display_name if missing <= 0 \
+		else "Only %d more research until you can unlock the %s." % [missing, best.display_name]
+
+
+static func _unlock_cost(v: ToolView) -> int:
+	return Content.get_registry().get_tool(v.tool_id).research_cost
 
 
 func _on_stage_started(number: int, count: int) -> void:
@@ -1006,9 +1029,10 @@ func _refresh_streak() -> void:
 	for i in _chip_icons.size():
 		_chip_icons[i].visible = session.chips_active()
 		_chip_icons[i].level = 1.0 if i < session.run.chips else 0.0
-	_streak_hint.text = "best this run: %d" % session.run.best_streak
+	_streak_hint.text = "next fake: +$%d" % session.next_proof_reward()
+	_streak_box.tooltip_text = "Right calls in a row. The longer the streak, the bigger the reward for a fake you test and reject. One wrong call resets it."
 	if session.chips_active():
-		_streak_hint.text = "chips full" if session.run.chips >= session.max_chips() else "%d more for a chip" % session.calls_to_next_chip()
+		_streak_hint.text = ("fake +$%d, chips full" % session.next_proof_reward()) if session.run.chips >= session.max_chips() else "fake +$%d, chip in %d" % [session.next_proof_reward(), session.calls_to_next_chip()]
 
 
 ## Keeps the cards of lots that are still there, so nothing flickers.
@@ -1063,7 +1087,7 @@ func _refresh_order() -> void:
 		return
 	_order_title.text = o.customer_name
 	_order_text.text = o.thanks if o.filled else o.request
-	_order_bonus.text = "Paid $%d. Order filled!" % o.bonus if o.filled else "+$%d · real, condition %d%% or better" % [o.bonus, roundi(o.min_condition * 100.0)]
+	_order_bonus.text = "Paid $%d. Order filled!" % o.bonus if o.filled else ("+$%d · real, perfect condition" % o.bonus if o.min_condition >= 1.0 else "+$%d · real, condition %d%% or better" % [o.bonus, roundi(o.min_condition * 100.0)])
 	_order_bonus.add_theme_color_override("font_color", UiTheme.GOOD if o.filled else UiTheme.BAD)
 	if _order_art.appearance_id != o.appearance_id:
 		_order_art.show_look(o.appearance_id, "wanted")
@@ -1112,7 +1136,22 @@ func _refresh_tool_detail() -> void:
 		if v.tool_id != _selected_tool:
 			continue
 		var lines := PackedStringArray()
-		lines.append(v.description)
+		var guide := session.guide_entries(v.tool_id)
+		if guide.is_empty():
+			lines.append(v.description)
+		else:
+			lines.append("FIELD GUIDE")
+		for e in guide:
+			if e.is_real:
+				lines.append("Real %s: %s" % [e.material_name.to_lower(), e.text()])
+			elif e.same_as(guide[0]):
+				lines.append("%s: reads just the same with this tool." % e.material_name)
+			else:
+				lines.append("%s: %s" % [e.material_name, e.text()])
+		if guide.size() == 1:
+			lines.append("Fakes: none caught yet. Catch one and it goes in the guide.")
+		if not guide.is_empty():
+			lines.append("")
 		lines.append("Reads %s. Uses %d allowance." % [", ".join(v.examines).to_lower(), v.allowance_cost])
 		if v.risks_damage:
 			lines.append("About %d%% chance to chip the rock." % roundi(v.damage_chance * 100.0))
@@ -1126,7 +1165,7 @@ func _refresh_tool_detail() -> void:
 		if not perks.is_empty():
 			lines.append("Mastery %d: %s." % [v.upgrade_level, ", ".join(perks)])
 		if not v.usable_now and session.has_specimen():
-			lines.append("Can't use now: %s." % v.blocked_reason)
+			lines.append("Already used on this one." if v.blocked_reason.contains("already tested") else "Can't use now: %s." % v.blocked_reason)
 		_tool_detail.text = "\n".join(lines)
 		_use_tool_button.disabled = not v.usable_now
 		_use_tool_button.text = "Use it"

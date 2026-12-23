@@ -9,11 +9,23 @@ extends Resource
 @export var research_beat_target_50: int = 10
 @export var research_full_run: int = 40
 @export_group("Hot streak")
+## Cash for rejecting a fake after testing it at least once (0 = off).
+@export var proof_reward: int = 0
+## Extra for every right call in a row before this one, up to the maximum,
+## so sharp play pays even when the rocks are mostly fake.
+@export var proof_reward_per_streak: int = 0
+@export var proof_reward_max: int = 0
 ## Right calls in a row needed for one Double Down chip.
 @export var streak_per_chip: int = 5
 @export var max_chips: int = 2
 ## A chip on CERTIFY multiplies the sale AND the fine by this.
 @export var double_down_multiplier: float = 2.0
+
+
+func proof_reward_for(streak: int) -> int:
+	if proof_reward <= 0:
+		return 0
+	return clampi(proof_reward + proof_reward_per_streak * maxi(0, streak - 1), proof_reward, maxi(proof_reward, proof_reward_max))
 
 
 func validate() -> PackedStringArray:

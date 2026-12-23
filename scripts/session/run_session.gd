@@ -180,6 +180,13 @@ func tool_views() -> Array[ToolView]:
 	return out
 
 
+## What the field guide says this tool should show on the current look.
+func guide_entries(tool_id: StringName) -> Array[FieldGuide.Entry]:
+	if _current == null:
+		return [] as Array[FieldGuide.Entry]
+	return FieldGuide.entries(_content, profile, _exams.effective_tool(run, tool_id), current_view().appearance_id)
+
+
 func auction_views() -> Array[AuctionLotView]:
 	var out: Array[AuctionLotView] = []
 	for lot in auctions.lots:
@@ -403,6 +410,7 @@ func classify(decision: GameEnums.Classification, double_down: bool = false) -> 
 		var check := can_double_down()
 		if not check.ok:
 			return check
+	var tested := _current != null and not current_view().clues.is_empty()
 	var result := _classifier.classify(run, profile, market, _current, decision,
 		double_down_multiplier() if use_chip else 1.0)
 	if not result.ok:
@@ -411,7 +419,7 @@ func classify(decision: GameEnums.Classification, double_down: bool = false) -> 
 		run.chips -= 1
 	_current = null
 	last_reveal = result.data["reveal"]
-	_after_call(last_reveal)
+	_after_call(last_reveal, tested)
 	cash_changed.emit(run.cash)
 	profit_changed.emit(market_profit(), profit_target())
 	specimen_classified.emit(last_reveal)
@@ -476,12 +484,17 @@ func max_chips() -> int:
 	return _content.progression_rules.max_chips
 
 
+## Reward for exposing the next fake with a test, if the call is right.
+func next_proof_reward() -> int:
+	return _content.progression_rules.proof_reward_for(run.streak + 1)
+
+
 func double_down_multiplier() -> float:
 	return _content.progression_rules.double_down_multiplier
 
 
 ## Hot streak, call log and customer order, after a call has settled.
-func _after_call(reveal: RevealResult) -> void:
+func _after_call(reveal: RevealResult, tested: bool) -> void:
 	run.call_log.append(CallMark.create(reveal.outcome, reveal.doubled))
 	if reveal.is_correct():
 		run.streak += 1
@@ -494,6 +507,9 @@ func _after_call(reveal: RevealResult) -> void:
 	else:
 		run.streak = 0
 	reveal.streak = run.streak
+	if tested and reveal.outcome == GameEnums.Outcome.CORRECT_FAKE and _content.progression_rules.proof_reward > 0:
+		reveal.proof_reward = _economy.pay_out(run, GameEnums.LedgerType.BONUS, _content.progression_rules.proof_reward_for(run.streak),
+			reveal.specimen_id, "Proof reward")
 	if order != null and reveal.outcome == GameEnums.Outcome.CORRECT_ROCK and order.matches(reveal.appearance_id, reveal.condition):
 		order.filled = true
 		profile.best_stats["orders_filled"] = int(profile.best_stats.get("orders_filled", 0)) + 1

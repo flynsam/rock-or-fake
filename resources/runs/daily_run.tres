@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="Stage_1"]
 script = ExtResource("2_stage")
 market = ExtResource("3_flea")
-profit_target = 350
+profit_target = 400
 display_name = "Daily Dig"
 
 [resource]

@@ -137,7 +137,47 @@ func _restock(s: RunSession) -> void:
 		s.buy_tool_copy(best)
 
 
+func _human_decision(s: RunSession) -> GameEnums.Classification:
+	for clue in s.current_view().clues:
+		if human == 1:
+			for word: String in ["light", "gouges", "paint", "glossy", "clear groove", "dents"]:
+				if clue.contains(word):
+					return GameEnums.Classification.FAKE
+		elif not _in_guide(s, clue):
+			return GameEnums.Classification.FAKE
+	return GameEnums.Classification.ROCK
+
+
+## Does the guide list this reading for the real mineral?
+func _in_guide(s: RunSession, clue: String) -> bool:
+	for v in s.tool_views():
+		for e in s.guide_entries(v.tool_id):
+			if e.is_real:
+				for group: Dictionary in [e.readings, e.inside]:
+					for id: StringName in group:
+						if (group[id] as PackedStringArray).has(clue):
+							return true
+	return false
+
+
+## People try tools without knowing which is best; guide readers skip a tool
+## that a known fake would pass just as well.
+func _pick_human(s: RunSession) -> StringName:
+	var pool: Array[StringName] = []
+	for v in s.tool_views():
+		if not v.usable_now:
+			continue
+		if human == 2:
+			var guide := s.guide_entries(v.tool_id)
+			if guide.size() > 1 and guide.slice(1).all(func(e: FieldGuide.Entry) -> bool: return e.same_as(guide[0])):
+				continue
+		pool.append(v.tool_id)
+	return pool[hash("%d %d" % [s.run.run_seed, s.run.allowance]) % pool.size()] if not pool.is_empty() else &""
+
+
 func _pick_tool(s: RunSession) -> StringName:
+	if human > 0:
+		return _pick_human(s)
 	var best := &""
 	var best_score := 0.0005
 	for v in s.tool_views():
@@ -158,10 +198,20 @@ func _pick_tool(s: RunSession) -> StringName:
 func _wants_double(s: RunSession, decision: GameEnums.Classification) -> bool:
 	if decision != GameEnums.Classification.ROCK or not s.can_double_down().ok:
 		return false
+	if human > 0:
+		return s.current_view().clues.size() >= 2 and s.current_view().condition > 0.6
 	return s.sim_probability_real() * s.current_view().condition >= (0.75 if s.run.chips >= s.max_chips() else 0.88)
 
 
+## Models of a person rather than a perfect reasoner:
+## 1 = first-time player going by gut ("light", "soft" and "paint" sound fake),
+## 2 = the same player comparing each clue with the field guide.
+var human: int = 0
+
+
 func _decide(s: RunSession) -> GameEnums.Classification:
+	if human > 0:
+		return _human_decision(s)
 	if fixed_decision > 0:
 		return GameEnums.Classification.ROCK
 	if fixed_decision < 0:
@@ -204,5 +254,13 @@ static func roster() -> Dictionary[String, SimBot]:
 	out[b.bot_name] = b
 	b = SimBot.new()
 	b.bot_name = "auction_lover"; b.description = "hasty, buys any +EV lot before free samples"; b.max_tests = 1; b.auctions_first = true
+	out[b.bot_name] = b
+	b = SimBot.new()
+	b.bot_name = "newcomer"; b.description = "2 random tests, goes by gut feeling, no odds"; b.max_tests = 2; b.human = 1
+	b.confidence_stop = 2.0; b.use_auctions = false
+	out[b.bot_name] = b
+	b = SimBot.new()
+	b.bot_name = "guide_reader"; b.description = "2 random tests, compares each clue with the field guide"; b.max_tests = 2; b.human = 2
+	b.confidence_stop = 2.0; b.use_auctions = false
 	out[b.bot_name] = b
 	return out

@@ -7,19 +7,19 @@
 [sub_resource type="Resource" id="Stage_1"]
 script = ExtResource("2_stage")
 market = ExtResource("3_flea")
-profit_target = 300
+profit_target = 350
 display_name = "Flea Market, morning"
 
 [sub_resource type="Resource" id="Stage_2"]
 script = ExtResource("2_stage")
 market = ExtResource("3_flea")
-profit_target = 600
+profit_target = 750
 display_name = "Flea Market, afternoon"
 
 [sub_resource type="Resource" id="Stage_3"]
 script = ExtResource("2_stage")
 market = ExtResource("3_flea")
-profit_target = 1000
+profit_target = 1200
 display_name = "Flea Market, closing time"
 
 [resource]

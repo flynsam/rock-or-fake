@@ -124,6 +124,14 @@ Added by Claude on that go-ahead and reported to Sam. No earlier rule was change
 | V13-3 | **Hot streak and Double Down.** 5 right calls in a row earn a chip (max 2, from market 2). A chip doubles the sale, or the fine, of one CERTIFY. | `RunDefinition.chips_from_stage`, `ProgressionRules` |
 | V13-4 | **Daily Dig.** One market, same seed for everyone (UTC day), starter tools, one scored try that counts from the start. Played on a scratch profile: only the daily records are kept. | `daily_run.tres` |
 
+## v0.14 tuning (2026-12-23, Sam: "tune it so people will like playing it")
+
+| # | Change | Where |
+|---|---|---|
+| V14-1 | **Field guide.** Shows a tool's usual readings for the real mineral of a look, and for imitations only once caught. Built from look + profile, never from the specimen on the table. | `FieldGuide` |
+| V14-2 | **Proof reward.** A correct reject after at least one test pays $10, +$5 per earlier right call in the streak, max $35. An untested reject still pays scrap only. | `ProgressionRules.proof_reward*` |
+| V14-3 | **D14 milestones raised** from 300 / 600 / 1000 to 350 / 750 / 1200 to make up for V14-1 and V14-2. | `flea_run.tres` |
+
 ## Technical decisions
 
 - **State machine:** `GENERATED → LISTED (auction only) → AVAILABLE ⇄ EXAMINING → CLASSIFIED → SOLD`. "Destroyed" is derived from `condition == 0`, not a state. Transitions are enforced in `SpecimenInstance.transition_to`.
